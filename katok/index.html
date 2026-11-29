@@ -2932,6 +2932,22 @@ var qrcode = function() {
   <script>
   (() => {
     // ================= настройки =================
+    // Если браузер показал старую версию из кэша — тихо перезагружаемся на свежую.
+    // Меняй BUILD при каждом обновлении страницы.
+    const BUILD = "2026-11-29-telegram-direct";
+    const freshCheck = fetch(location.pathname + "?nocache=" + Date.now(), { cache: "no-store" })
+      .then((r) => r.text())
+      .then((t) => {
+        const m = t.match(/const BUILD = "([^"]+)"/);
+        if (m && m[1] !== BUILD) {
+          const u = new URL(location.href);
+          u.searchParams.set("v", m[1]);
+          location.replace(u.toString());
+          return false;
+        }
+        return true;
+      })
+      .catch(() => true);
     const params = new URLSearchParams(location.search);
     const cfg = { ...CONFIG };
     if (params.get("to")) cfg.to = params.get("to").slice(0, 30);
@@ -3806,29 +3822,39 @@ var qrcode = function() {
         else { pl.style.opacity = 0; toTelegram(W - 4, H * 0.14); }
       })(t0);
     }
-    async function toTelegram(cx, cy) {
-      const wipe = $("tgWipe"), url = tgLink();
+    // ушла ли страница (Telegram открылся)
+    let leftPage = false;
+    addEventListener("pagehide", () => (leftPage = true));
+    document.addEventListener("visibilitychange", () => { if (document.hidden) leftPage = true; });
+    function showWipe(cx, cy, build) {
+      const wipe = $("tgWipe");
       wipe.style.setProperty("--cx", cx + "px");
       wipe.style.setProperty("--cy", cy + "px");
       void wipe.offsetWidth; // круг растёт из точки, где улетел самолётик
       $("tgText").innerHTML = "";
-      if (url) $("tgText").textContent = "Открываю Telegram…";
-      else { const h = document.createElement("span"); h.className = "hand"; h.textContent = "До встречи на катке! ⛸️"; $("tgText").appendChild(h); }
+      build($("tgText"));
       wipe.classList.add("on");
-      if (!url) return;
-      await sleep(550);
-      await Promise.race([tgQueue, sleep(700)]); // даём уведомлениям уйти
+    }
+    async function toTelegram(cx, cy) {
+      const url = tgLink();
+      if (!url) {
+        showWipe(cx, cy, (el) => { const h = document.createElement("span"); h.className = "hand"; h.textContent = "До встречи на катке! ⛸️"; el.appendChild(h); });
+        return;
+      }
+      await Promise.race([tgQueue, sleep(400)]); // даём уведомлениям уйти
+      // сразу в чат, без заставок
       location.href = url;
-      // если страница всё ещё на экране — открываем приложение напрямую
+      // если через 1,5 с всё ещё здесь — открываем приложение напрямую
       setTimeout(() => {
-        if (document.visibilityState === "visible") location.href = url.replace(/^https:\/\/t\.me\/([^?]+)\?/, "tg://resolve?domain=$1&");
-      }, 1200);
-      // если Telegram не открылся сам (нет приложения или браузер не пустил) — кнопка
+        if (!leftPage && document.visibilityState === "visible") location.href = url.replace(/^https:\/\/t\.me\/([^?]+)\?/, "tg://resolve?domain=$1&");
+      }, 1500);
+      // крайний случай: Telegram так и не открылся — показываем кнопку
       setTimeout(() => {
-        $("tgText").textContent = "Билет у тебя 🎟️ Если Telegram не открылся, нажми:";
+        if (leftPage) return;
+        showWipe(cx, cy, (el) => { el.textContent = "Билет у тебя 🎟️ Нажми, чтобы открыть Telegram:"; });
         $("tgFallback").href = url;
         $("tgFallback").hidden = false;
-      }, 2500);
+      }, 3000);
     }
 
     ticketBtn.addEventListener("click", () => {
@@ -3909,7 +3935,7 @@ var qrcode = function() {
     }
 
     // ================= старт =================
-    notify(`👀 Шаг 1/5: ${cfg.to} открыла приглашение на каток`);
+    freshCheck.then((fresh) => fresh && notify(`👀 Шаг 1/5: ${cfg.to} открыла приглашение на каток`));
     resizeAll();
     makeFlakes();
     drawFrost(false);
