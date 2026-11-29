@@ -2934,7 +2934,7 @@ var qrcode = function() {
     // ================= настройки =================
     // Если браузер показал старую версию из кэша — тихо перезагружаемся на свежую.
     // Меняй BUILD при каждом обновлении страницы.
-    const BUILD = "2026-11-29-kika-kitka";
+    const BUILD = "2026-11-29-tg-native";
     const freshCheck = fetch(location.pathname + "?nocache=" + Date.now(), { cache: "no-store" })
       .then((r) => r.text())
       .then((t) => {
@@ -3822,6 +3822,9 @@ var qrcode = function() {
         else { pl.style.opacity = 0; toTelegram(W - 4, H * 0.14); }
       })(t0);
     }
+    // открыта ли страница во встроенном браузере Telegram
+    const inTelegram = /Telegram/i.test(navigator.userAgent) || !!window.TelegramWebviewProxy || !!(window.Telegram && window.Telegram.WebView);
+    const go = (u) => (window.__katokGo || ((x) => (location.href = x)))(u); // __katokGo — только для тестов
     // ушла ли страница (Telegram открылся)
     let leftPage = false;
     addEventListener("pagehide", () => (leftPage = true));
@@ -3842,12 +3845,13 @@ var qrcode = function() {
         return;
       }
       await Promise.race([tgQueue, sleep(400)]); // даём уведомлениям уйти
-      // сразу в чат, без заставок
-      location.href = url;
-      // если через 1,5 с всё ещё здесь — открываем приложение напрямую
-      setTimeout(() => {
-        if (!leftPage && document.visibilityState === "visible") location.href = url.replace(/^https:\/\/t\.me\/([^?]+)\?/, "tg://resolve?domain=$1&");
-      }, 1500);
+      const native = url.replace(/^https:\/\/t\.me\/([^?]+)\?/, "tg://resolve?domain=$1&");
+      // Внутри Telegram ссылку t.me он перехватывает и теряет готовый текст,
+      // а родной адрес tg:// открывает чат вместе с текстом. В обычном браузере — наоборот.
+      const [first, second] = inTelegram ? [native, url] : [url, native];
+      go(first);
+      // если через 1,5 с всё ещё здесь — пробуем второй способ
+      setTimeout(() => { if (!leftPage && document.visibilityState === "visible") go(second); }, inTelegram ? 2500 : 1500);
       // крайний случай: Telegram так и не открылся — показываем кнопку
       setTimeout(() => {
         if (leftPage) return;
@@ -3935,7 +3939,7 @@ var qrcode = function() {
     }
 
     // ================= старт =================
-    freshCheck.then((fresh) => fresh && notify(`👀 Шаг 1/5: ${cfg.to} открыла приглашение на каток`));
+    freshCheck.then((fresh) => fresh && notify(`👀 Шаг 1/5: ${cfg.to} открыла приглашение на каток (${inTelegram ? "внутри Telegram" : "в браузере"})`));
     resizeAll();
     makeFlakes();
     drawFrost(false);
