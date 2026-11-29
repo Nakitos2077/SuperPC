@@ -19,8 +19,8 @@
       to: "Лена",                       // кому
       from: "",                         // твоё имя (появится на билете); можно оставить пустым
       frostTitle: "{to},",
-      frostText: "протри окошко ❄️",
-      question: "{to}, пойдём со мной на каток?",
+      frostText: "протри окошко",
+      question: "Пошли на каток?",
       sub: "обещаю ловить, если будет скользко 🤝",
       yes: "Да! ⛸️",
       // кнопка «Нет» меняет текст при каждой попытке, а после последней тает
@@ -52,7 +52,7 @@
     body {
       font-family: "Nunito", system-ui, sans-serif;
       color: #fff;
-      background: linear-gradient(to bottom, var(--sky-1), var(--sky-2) 55%, var(--sky-3));
+      background: linear-gradient(to bottom, #041542, #0b2f7a 40%, #1f55b5 75%, #3f78d0);
       overflow: hidden;
       user-select: none;
       -webkit-user-select: none;
@@ -101,60 +101,26 @@
     }
     @keyframes moonfloat { 50% { transform: translateY(-8px); } }
 
-    /* ---------- гирлянда ---------- */
-    #garland { position: absolute; top: 0; left: 0; width: 100%; height: 17svh; overflow: visible; pointer-events: none; }
-    #garland .strand { animation: sway 6s ease-in-out infinite; transform-origin: 50% 0; }
-    #garland .strand:nth-child(2) { animation-duration: 7.5s; animation-delay: -2s; }
-    @keyframes sway { 50% { transform: skewX(1deg) translateY(2px); } }
-    .wire { fill: none; stroke: #0f172a; stroke-width: 1.6; }
-    .bulb { fill: #2a3350; }
-    .glow { fill: var(--c); opacity: 0; }
-    body.lit .bulb { animation: bulbOn .25s var(--d) forwards, blink var(--b) ease-in-out calc(var(--d) + .25s) infinite alternate; }
-    body.lit .glow { animation: glowOn .25s var(--d) forwards, blink var(--b) ease-in-out calc(var(--d) + .25s) infinite alternate; }
-    @keyframes bulbOn { to { fill: var(--c); } }
-    @keyframes glowOn { to { opacity: .35; } }
-    @keyframes blink { to { opacity: .35; } }
-
-    /* ---------- земля, лес, каток ---------- */
+    /* ---------- ВДНХ: шатёр из гирлянд, павильон, домики, каток ---------- */
     .land {
-      position: absolute; left: 0; right: 0; bottom: 0; height: 44svh;
+      position: absolute; left: 0; right: 0; bottom: 0; height: 64svh;
       transform: translateY(110%);
       transition: transform 1.8s cubic-bezier(.2, .8, .2, 1);
     }
     body.scene .land { transform: none; }
-    .forest { position: absolute; left: -2%; right: -2%; bottom: 86%; height: 19svh; z-index: 1; }
-    .pine { position: absolute; bottom: 0; transform-origin: 50% 100%; animation: pineSway 5s ease-in-out infinite; }
-    @keyframes pineSway { 50% { transform: rotate(1.6deg); } }
-    .ground {
-      position: absolute; inset: 0; z-index: 2;
-      background: linear-gradient(to bottom, #f6fbff, #d6e6f7);
-      border-radius: 50% 50% 0 0 / 16% 16% 0 0;
-      box-shadow: 0 -10px 40px rgba(170, 210, 255, .25);
-    }
-    .ground .sparkle {
-      position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff;
-      box-shadow: 0 0 6px 2px rgba(180, 220, 255, .9);
-      animation: twinkle 2.4s ease-in-out infinite;
-    }
-    .rink {
-      position: absolute; left: 50%; top: 18%;
-      width: min(94vw, 980px); height: 66%;
-      transform: translateX(-50%);
-      border-radius: 50%;
-      overflow: hidden;
-      background: radial-gradient(ellipse at 50% 35%, var(--ice-1), var(--ice-2) 60%, var(--ice-3));
-      box-shadow: 0 0 0 9px rgba(255,255,255,.95), 0 12px 24px 6px rgba(60, 100, 160, .25), inset 0 -14px 30px rgba(40, 90, 150, .35);
-    }
-    .rink::after {
-      content: ""; position: absolute; inset: -20% -60%;
-      background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.65) 48%, transparent 56%);
-      animation: glare 6s ease-in-out infinite;
-      pointer-events: none;
-    }
-    @keyframes glare { 0% { transform: translateX(-40%); } 60%, 100% { transform: translateX(40%); } }
+    #vdnh { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    #canopy { z-index: 2; }
+    .lightable { opacity: .1; transition: opacity 1.4s ease var(--ld, 0s); }
+    body.lit .lightable { opacity: 1; }
+    .tw { animation: tw var(--t, 2s) ease-in-out var(--dl, 0s) infinite; }
+    @keyframes tw { 50% { opacity: .2; } }
+    .reflect { animation: shimmer 4s ease-in-out infinite; }
+    @keyframes shimmer { 50% { opacity: .5; } }
+
+    #rinkBox { position: absolute; overflow: hidden; pointer-events: none; }
     #trail { position: absolute; inset: 0; width: 100%; height: 100%; }
     .skate {
-      position: absolute; left: 0; top: 0; font-size: clamp(1.8rem, 6vw, 2.6rem);
+      position: absolute; left: 0; top: 0; font-size: clamp(1.7rem, 5.5vw, 2.4rem);
       line-height: 1; will-change: transform; opacity: 0; transition: opacity .6s;
       filter: drop-shadow(0 6px 4px rgba(30, 60, 110, .35));
     }
@@ -163,29 +129,13 @@
     .skate.jump span { animation: jump .9s cubic-bezier(.3, .7, .4, 1); }
     @keyframes jump {
       0% { transform: translateY(0) rotate(0); }
-      45% { transform: translateY(-38px) rotate(200deg) scale(1.15); }
+      45% { transform: translateY(-34px) rotate(200deg) scale(1.15); }
       100% { transform: translateY(0) rotate(360deg); }
     }
-    .name {
-      position: absolute; inset: 8% 10%; width: 80%; height: 84%;
-      transform: perspective(700px) rotateX(48deg);
-      overflow: visible; pointer-events: none;
-    }
-    .name text {
-      font: 700 120px "Caveat", cursive;
-      fill: rgba(255,255,255,0);
-      stroke: #fff; stroke-width: 2.2;
-      stroke-dasharray: 900; stroke-dashoffset: 900;
-    }
-    body.engrave .name text {
-      animation: draw 3s ease-in-out forwards, fillIn 1.2s 2.4s forwards;
-    }
-    @keyframes draw { to { stroke-dashoffset: 0; } }
-    @keyframes fillIn { to { fill: rgba(255,255,255,.75); stroke: rgba(120,180,240,.9); } }
 
     /* ---------- вопрос ---------- */
     .ask {
-      position: absolute; left: 50%; top: 18svh;
+      position: absolute; left: 50%; top: 6svh;
       width: min(92vw, 600px);
       transform: translateX(-50%);
       text-align: center;
@@ -201,7 +151,7 @@
     }
     body.asking .ask { opacity: 1; visibility: visible; }
     .question {
-      font-size: clamp(2.3rem, min(9vw, 7svh), 3.7rem);
+      font-size: clamp(2.8rem, min(12vw, 8svh), 4.4rem);
       line-height: 1.05;
       text-shadow: 0 0 18px rgba(140, 200, 255, .7), 0 2px 0 rgba(10, 20, 60, .4);
       min-height: 1em;
@@ -285,12 +235,12 @@
     #frost.melt { opacity: 0; transform: scale(1.08); filter: blur(10px); pointer-events: none; }
     .frost-ui {
       position: fixed; inset: 0; z-index: 21; pointer-events: none;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
+      padding-top: 60svh;
       color: #4c6e96; text-align: center; transition: opacity .7s;
     }
     .frost-ui.hide { opacity: 0; }
-    .frost-ui h1 { font-size: clamp(4rem, 17vw, 7.5rem); line-height: .9; color: #3d5f8a; text-shadow: 0 2px 0 rgba(255,255,255,.8); }
-    .frost-ui p { font-size: clamp(1.6rem, 6vw, 2.4rem); }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .frost-ui .finger { font-size: 3rem; margin-top: 18px; animation: rub 1.4s ease-in-out infinite; }
     @keyframes rub {
       0%, 100% { transform: translate(-36px, 0) rotate(-12deg); }
@@ -396,24 +346,79 @@
 </head>
 <body>
   <div id="world">
-    <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="stars" id="stars" aria-hidden="true"></div>
     <div class="moon" aria-hidden="true"></div>
-    <svg id="garland" aria-hidden="true"></svg>
 
-    <div class="land" aria-hidden="true">
-      <div class="forest" id="forest"></div>
-      <div class="ground" id="ground">
-        <div class="rink" id="rink">
-          <canvas id="trail"></canvas>
-          <svg class="name" viewBox="0 0 500 160" preserveAspectRatio="xMidYMid meet">
-            <text id="nameText" x="250" y="115" text-anchor="middle"></text>
-          </svg>
-          <div class="skate" id="skate1"><span>⛸️</span></div>
-          <div class="skate" id="skate2"><span>⛸️</span></div>
-        </div>
+    <div class="land" id="land" aria-hidden="true">
+      <svg id="vdnh" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <linearGradient id="gDrum" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6b4a1f"/><stop offset=".25" stop-color="#ffcf73"/><stop offset=".5" stop-color="#ffeab0"/><stop offset=".75" stop-color="#ffcf73"/><stop offset="1" stop-color="#6b4a1f"/></linearGradient>
+          <linearGradient id="gBuild" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a4080"/><stop offset="1" stop-color="#16265a"/></linearGradient>
+          <linearGradient id="gIce" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2e2c6"/><stop offset=".14" stop-color="#e3ebf6"/><stop offset=".6" stop-color="#c8d9ee"/><stop offset="1" stop-color="#eaf2fb"/></linearGradient>
+          <linearGradient id="gPillar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9d4e6"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#c9d4e6"/></linearGradient>
+          <radialGradient id="gHorizon"><stop offset="0" stop-color="#ffd38a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd38a" stop-opacity="0"/></radialGradient>
+          <filter id="fGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="fBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+        </defs>
+
+        <ellipse cx="500" cy="360" rx="820" ry="150" fill="url(#gHorizon)" class="lightable" style="--ld:.6s"/>
+        <g id="bgTrees" fill="#0b2148" stroke="#0b2148"></g>
+
+        <!-- Центральный павильон ВДНХ -->
+        <g id="pavilion">
+          <rect x="110" y="316" width="460" height="72" fill="url(#gBuild)"/>
+          <g id="pavWin" class="lightable" style="--ld:.3s" fill="#ffcc70"></g>
+          <rect x="104" y="308" width="472" height="10" fill="#3a5090"/>
+          <rect x="262" y="286" width="136" height="24" fill="#2a3d74"/>
+          <rect x="268" y="281" width="124" height="6" fill="#3d5290"/>
+          <line x1="272" y1="292" x2="388" y2="292" stroke="#67e8f9" stroke-width="3" class="lightable" style="--ld:.5s" filter="url(#fGlow)"/>
+          <rect x="285" y="220" width="90" height="62" fill="url(#gDrum)" class="lightable" style="--ld:.4s"/>
+          <g id="drumCols" fill="#2c2846"></g>
+          <rect x="279" y="212" width="102" height="10" fill="#3d5290"/>
+          <g id="balus" fill="#5a70b0"></g>
+          <rect x="279" y="202" width="102" height="3" fill="#5a70b0"/>
+          <rect x="302" y="176" width="56" height="27" fill="#1f2f5e"/>
+          <g class="lightable" style="--ld:.6s" fill="#ffd98a"><rect x="309" y="183" width="6" height="12" rx="3"/><rect x="321" y="183" width="6" height="12" rx="3"/><rect x="333" y="183" width="6" height="12" rx="3"/><rect x="345" y="183" width="6" height="12" rx="3"/></g>
+          <polygon points="298,178 362,178 352,167 308,167" fill="#3a5090"/>
+          <polygon points="323,168 337,168 331,42 329,42" fill="#c9cfdd"/>
+          <circle cx="330" cy="39" r="4" fill="#ffd166" class="lightable" style="--ld:1s" filter="url(#fGlow)"/>
+        </g>
+
+        <!-- неоновое колесо обозрения вдали -->
+        <g id="wheel">
+          <path d="M760,318 L726,392 M760,318 L794,392" stroke="#6b7bab" stroke-width="3" fill="none"/>
+          <g class="lightable" style="--ld:.9s"><g id="wheelRot" filter="url(#fGlow)"></g></g>
+        </g>
+
+        <!-- ледяной замок -->
+        <g id="castle" class="lightable" style="--ld:1s" filter="url(#fGlow)">
+          <rect x="578" y="350" width="44" height="38" fill="#dbeafe"/>
+          <rect x="590" y="326" width="20" height="62" fill="#eff6ff"/>
+          <polygon points="587,326 613,326 600,298" fill="#bfdbfe"/>
+          <rect x="568" y="340" width="13" height="48" fill="#eff6ff"/><polygon points="566,340 583,340 574.5,320" fill="#bfdbfe"/>
+          <rect x="619" y="340" width="13" height="48" fill="#eff6ff"/><polygon points="617,340 634,340 625.5,320" fill="#bfdbfe"/>
+          <rect x="595" y="368" width="10" height="20" rx="5" fill="#60a5fa"/>
+        </g>
+
+        <g id="huts"></g>
+        <g id="cones"></g>
+        <g id="pillars"></g>
+        <g id="lamps"></g>
+        <g id="fence"></g>
+
+        <!-- лёд -->
+        <rect x="-700" y="402" width="2400" height="260" fill="url(#gIce)"/>
+        <g id="reflections" filter="url(#fBlur)" class="lightable" style="--ld:1.2s"></g>
+        <g id="people"></g>
+        <rect id="ice" x="30" y="430" width="940" height="170" fill="none"/>
+      </svg>
+      <div id="rinkBox">
+        <canvas id="trail"></canvas>
+        <div class="skate" id="skate1"><span>⛸️</span></div>
+        <div class="skate" id="skate2"><span>⛸️</span></div>
       </div>
     </div>
+    <canvas id="canopy" class="layer" aria-hidden="true"></canvas>
 
     <section class="ask" id="ask" aria-live="polite">
       <h2 class="question hand" id="question"></h2>
@@ -429,8 +434,8 @@
 
   <canvas id="frost" aria-label="Замёрзшее окно, проведи по нему пальцем"></canvas>
   <div class="frost-ui" id="frostUi">
-    <h1 class="hand" id="frostTitle"></h1>
-    <p class="hand" id="frostText"></p>
+    <h1 class="sr-only" id="frostTitle"></h1>
+    <p class="sr-only" id="frostText"></p>
     <div class="finger" aria-hidden="true">👆</div>
     <button type="button" id="meltBtn">или просто нажми сюда</button>
   </div>
@@ -498,7 +503,6 @@
     document.title = `${cfg.to}, это тебе ❄️`;
     $("frostTitle").textContent = fill(cfg.frostTitle);
     $("frostText").textContent = fill(cfg.frostText);
-    $("nameText").textContent = cfg.to;
     $("sub").textContent = fill(cfg.sub);
     $("yesBtn").textContent = cfg.yes;
     $("noBtn").textContent = fill(cfg.noPhrases[0]);
@@ -540,92 +544,230 @@
       stars.appendChild(b);
     }
 
-    // ================= гирлянда =================
+    // ================= ВДНХ =================
     const NS = "http://www.w3.org/2000/svg";
-    const colors = ["#ff4d6d", "#ffd166", "#06d6a0", "#4cc9f0", "#c77dff", "#ff8db5"];
-    let garlandW = 0;
-    function buildGarland() {
-      const svg = $("garland");
-      const w = innerWidth, h = svg.getBoundingClientRect().height;
-      if (w === garlandW) return;
-      garlandW = w;
-      svg.innerHTML = "";
-      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-      let idx = 0;
-      [{ y0: h * 0.05, sag: h * 0.75 }, { y0: h * 0.0, sag: h * 0.45 }].forEach((st) => {
-        const g = document.createElementNS(NS, "g");
-        g.setAttribute("class", "strand");
-        const x0 = -10, x1 = w + 10, cx = w / 2, cy = st.y0 + st.sag * 2;
-        const path = document.createElementNS(NS, "path");
-        path.setAttribute("d", `M${x0},${st.y0} Q${cx},${cy} ${x1},${st.y0}`);
-        path.setAttribute("class", "wire");
-        g.appendChild(path);
-        const n = Math.max(8, Math.floor(w / 46));
-        for (let i = 0; i < n; i++) {
-          const t = (i + 0.5) / n;
-          const x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t * t * x1;
-          const y = (1 - t) ** 2 * st.y0 + 2 * (1 - t) * t * cy + t * t * st.y0;
-          const c = colors[idx % colors.length];
-          const d = (idx * 0.045).toFixed(2) + "s";
-          const b = rand(0.7, 1.8).toFixed(2) + "s";
-          const glow = document.createElementNS(NS, "circle");
-          glow.setAttribute("cx", x); glow.setAttribute("cy", y + 7); glow.setAttribute("r", 14);
-          glow.setAttribute("class", "glow");
-          const bulb = document.createElementNS(NS, "ellipse");
-          bulb.setAttribute("cx", x); bulb.setAttribute("cy", y + 7); bulb.setAttribute("rx", 4.5); bulb.setAttribute("ry", 6.5);
-          bulb.setAttribute("class", "bulb");
-          const cap = document.createElementNS(NS, "rect");
-          cap.setAttribute("x", x - 3); cap.setAttribute("y", y - 1); cap.setAttribute("width", 6); cap.setAttribute("height", 4);
-          cap.setAttribute("fill", "#334155");
-          for (const el of [glow, bulb]) { el.style.setProperty("--c", c); el.style.setProperty("--d", d); el.style.setProperty("--b", b); }
-          g.append(glow, bulb, cap);
-          idx++;
-        }
-        svg.appendChild(g);
-      });
+    const svgEl = (tag, attrs, parent) => {
+      const e = document.createElementNS(NS, tag);
+      for (const k in attrs) e.setAttribute(k, attrs[k]);
+      if (parent) parent.appendChild(e);
+      return e;
+    };
+    const twinkle = (e, t, dl) => { e.classList.add("tw"); e.style.setProperty("--t", t + "s"); e.style.setProperty("--dl", dl + "s"); return e; };
+    const GROUND = 388;
+
+    // деревья на фоне: ели и голые тополя
+    const bgTrees = $("bgTrees");
+    for (let x = -600; x < 1600; x += rand(28, 55)) {
+      const h = rand(50, 125), w = h * rand(0.32, 0.42);
+      svgEl("polygon", { points: `${x},${GROUND - h} ${x - w},${GROUND} ${x + w},${GROUND}`, stroke: "none", opacity: rand(0.75, 1).toFixed(2) }, bgTrees);
+    }
+    const bare = (x, y, a, len, depth) => {
+      const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
+      svgEl("line", { x1: x.toFixed(1), y1: y.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1), "stroke-width": (depth * 0.9 + 0.4).toFixed(1), "stroke-linecap": "round" }, bgTrees);
+      if (depth > 0) {
+        bare(x2, y2, a - rand(0.25, 0.55), len * rand(0.6, 0.78), depth - 1);
+        bare(x2, y2, a + rand(0.25, 0.55), len * rand(0.6, 0.78), depth - 1);
+      }
+    };
+    [[150, 70], [455, 62], [1040, 72], [-170, 66], [880, 55]].forEach(([x, len]) => bare(x, GROUND, -Math.PI / 2 + rand(-0.05, 0.05), len, 5));
+
+    // павильон: колоннада, барабан с колоннами, балюстрада
+    for (let x = 116; x < 562; x += 12) svgEl("rect", { x, y: 324, width: 6, height: 58, rx: 1 }, $("pavWin"));
+    for (let x = 288; x <= 370; x += 10) svgEl("rect", { x, y: 222, width: 4, height: 60 }, $("drumCols"));
+    for (let x = 282; x <= 378; x += 6) svgEl("rect", { x, y: 204, width: 2.5, height: 8 }, $("balus"));
+
+    // неоновое колесо
+    const WX = 760, WY = 318, WR = 62;
+    const wheelRot = $("wheelRot");
+    const neon = ["#f43f5e", "#f97316", "#facc15", "#4ade80", "#22d3ee", "#6366f1", "#d946ef"];
+    for (let i = 0; i < 14; i++) {
+      const a1 = (i / 14) * Math.PI * 2, a2 = ((i + 1) / 14) * Math.PI * 2, c = neon[i % neon.length];
+      svgEl("path", { d: `M${WX + WR * Math.cos(a1)},${WY + WR * Math.sin(a1)} A${WR},${WR} 0 0 1 ${WX + WR * Math.cos(a2)},${WY + WR * Math.sin(a2)}`, stroke: c, "stroke-width": 3.4, fill: "none" }, wheelRot);
+      svgEl("line", { x1: WX, y1: WY, x2: WX + WR * Math.cos(a1), y2: WY + WR * Math.sin(a1), stroke: c, "stroke-width": 1.2, opacity: 0.8 }, wheelRot);
+      svgEl("circle", { cx: WX + WR * Math.cos(a1), cy: WY + WR * Math.sin(a1), r: 3.2, fill: c }, wheelRot);
+    }
+    svgEl("circle", { cx: WX, cy: WY, r: 20, stroke: "#22d3ee", "stroke-width": 2, fill: "none" }, wheelRot);
+    let wheelA = 0;
+
+    // деревянные домики ярмарки
+    [[-210, 80, 38], [-110, 74, 36], [418, 68, 34], [492, 62, 32], [800, 76, 38], [886, 70, 36], [966, 80, 38], [1056, 74, 36], [1140, 78, 37]].forEach(([x, w, h]) => {
+      const g = svgEl("g", {}, $("huts")), y = GROUND - h;
+      svgEl("rect", { x, y, width: w, height: h, fill: "#5a311f" }, g);
+      for (let k = x + 4; k < x + w; k += 7) svgEl("line", { x1: k, y1: y, x2: k, y2: GROUND, stroke: "#4a2718", "stroke-width": 1 }, g);
+      svgEl("polygon", { points: `${x - 7},${y + 2} ${x + w + 7},${y + 2} ${x + w / 2},${y - h * 0.62}`, fill: "#23523d" }, g);
+      svgEl("polyline", { points: `${x - 7},${y + 1} ${x + w / 2},${y - h * 0.62} ${x + w + 7},${y + 1}`, fill: "none", stroke: "#eef4ff", "stroke-width": 2.4, "stroke-linejoin": "round" }, g);
+      svgEl("rect", { x: x + w * 0.2, y: y + h * 0.25, width: w * 0.6, height: h * 0.4, rx: 2, fill: "#ffcf7a", class: "lightable", style: "--ld:.8s" }, g);
+      const lights = svgEl("g", { class: "lightable", style: "--ld:1s" }, g);
+      for (let k = 0; k <= 8; k++) {
+        const t = k / 8, px = x - 7 + (w + 14) * t, py = y + 2 + Math.sin(t * Math.PI) * 4;
+        twinkle(svgEl("circle", { cx: px.toFixed(1), cy: py.toFixed(1), r: 1.6, fill: "#ffe7a3" }, lights), 1.4, -(k * 0.15).toFixed(2));
+      }
+    });
+
+    // белые декоративные ёлочки
+    [[170, 40], [196, 56], [224, 44], [252, 34], [686, 42], [712, 56], [740, 40]].forEach(([x, h]) => {
+      const g = svgEl("g", { class: "lightable", style: "--ld:.7s" }, $("cones"));
+      svgEl("polygon", { points: `${x},${GROUND - h} ${x - h * 0.34},${GROUND} ${x + h * 0.34},${GROUND}`, fill: "#f1f5ff", filter: "url(#fGlow)" }, g);
+      for (let k = 0; k < 5; k++) twinkle(svgEl("circle", { cx: x + rand(-h * 0.2, h * 0.2), cy: GROUND - rand(4, h * 0.8), r: 1.2, fill: "#ffd166" }, g), rand(1, 2.4).toFixed(2), -rand(0, 2).toFixed(2));
+    });
+
+    // белые светящиеся столбы
+    [[120, 300], [470, 296], [655, 300], [930, 296], [-120, 300], [1180, 300]].forEach(([x, top]) => {
+      const g = svgEl("g", { class: "lightable", style: "--ld:.5s" }, $("pillars"));
+      svgEl("rect", { x: x - 6, y: top, width: 12, height: GROUND - top, rx: 2, fill: "url(#gPillar)", filter: "url(#fGlow)" }, g);
+      for (let y = top + 5; y < GROUND - 3; y += 6) twinkle(svgEl("circle", { cx: x + rand(-4, 4), cy: y, r: 1.1, fill: "#fff7d6" }, g), rand(0.8, 2).toFixed(2), -rand(0, 2).toFixed(2));
+    });
+
+    // фонари
+    [[565, 250], [40, 255]].forEach(([x, top]) => {
+      const g = svgEl("g", {}, $("lamps"));
+      svgEl("line", { x1: x, y1: GROUND, x2: x, y2: top, stroke: "#94a3b8", "stroke-width": 2.4 }, g);
+      svgEl("line", { x1: x - 12, y1: top, x2: x + 12, y2: top, stroke: "#94a3b8", "stroke-width": 2 }, g);
+      const lit = svgEl("g", { class: "lightable", style: "--ld:.4s", filter: "url(#fGlow)" }, g);
+      svgEl("rect", { x: x - 15, y: top - 1, width: 9, height: 4, rx: 1.5, fill: "#f8fafc" }, lit);
+      svgEl("rect", { x: x + 6, y: top - 1, width: 9, height: 4, rx: 1.5, fill: "#f8fafc" }, lit);
+    });
+
+    // белый бортик с арками и вырезанными домиками/ёлочками
+    const fence = $("fence");
+    for (let x = -700, k = 0; x < 1700; x += 34, k++) {
+      svgEl("path", { d: `M${x},404 V392 Q${x + 17},379 ${x + 34},392 V404 Z`, fill: "#eef3fb", stroke: "#cfdbee", "stroke-width": 0.8 }, fence);
+      const cx = x + 17;
+      if (k % 2) svgEl("polygon", { points: `${cx},385 ${cx - 6},391 ${cx - 6},399 ${cx + 6},399 ${cx + 6},391`, fill: "#b9cae6" }, fence);
+      else svgEl("polygon", { points: `${cx},384 ${cx - 6},399 ${cx + 6},399`, fill: "#b9cae6" }, fence);
+    }
+    svgEl("line", { x1: -700, y1: 383, x2: 1700, y2: 383, stroke: "#f8fafc", "stroke-width": 2.4 }, fence);
+    for (let x = -700; x < 1700; x += 68) svgEl("line", { x1: x, y1: 383, x2: x, y2: 404, stroke: "#f8fafc", "stroke-width": 2 }, fence);
+    svgEl("rect", { x: -700, y: 402, width: 2400, height: 3, fill: "#2563eb" }, fence);
+
+    // отражения во льду
+    const refl = $("reflections");
+    svgEl("rect", { x: -700, y: 405, width: 2400, height: 26, fill: "#ffd98a", opacity: 0.55, class: "reflect" }, refl);
+    [120, 470, 655, 930, -120, 1180].forEach((x, i) => {
+      const r = svgEl("rect", { x: x - 9, y: 406, width: 18, height: 70, fill: "#ffffff", opacity: 0.45, class: "reflect" }, refl);
+      r.style.animationDelay = -i * 0.7 + "s";
+    });
+    svgEl("ellipse", { cx: 330, cy: 432, rx: 44, ry: 26, fill: "#ffcf73", opacity: 0.35, class: "reflect" }, refl);
+    svgEl("ellipse", { cx: 600, cy: 428, rx: 30, ry: 18, fill: "#93c5fd", opacity: 0.4, class: "reflect" }, refl);
+    svgEl("ellipse", { cx: 760, cy: 430, rx: 40, ry: 16, fill: "#d946ef", opacity: 0.25, class: "reflect" }, refl);
+
+    // люди катаются
+    const coats = ["#1f2937", "#111827", "#b91c1c", "#ef4444", "#f472b6", "#facc15", "#334155", "#1e3a8a", "#e5e7eb", "#475569", "#0f766e"];
+    const hats = ["#e5e7eb", "#ef4444", "#111827", "#f9a8d4", "#60a5fa", "#fde68a"];
+    const people = Array.from({ length: isSmall() ? 9 : 14 }, () => ({ x: rand(-300, 1300), y: rand(416, 540), v: rand(0.25, 0.75) * (Math.random() < 0.5 ? -1 : 1), ph: rand(0, 6.28) }))
+      .sort((a, b) => a.y - b.y);
+    people.forEach((p) => {
+      p.g = svgEl("g", {}, $("people"));
+      svgEl("ellipse", { cx: 0, cy: 0.5, rx: 8, ry: 1.8, fill: "rgba(40,60,100,.22)" }, p.g);
+      p.l = svgEl("line", { x1: -1.5, y1: -12, x2: -2, y2: 0, stroke: "#1e293b", "stroke-width": 2.6, "stroke-linecap": "round" }, p.g);
+      p.r = svgEl("line", { x1: 1.5, y1: -12, x2: 2, y2: 0, stroke: "#1e293b", "stroke-width": 2.6, "stroke-linecap": "round" }, p.g);
+      p.arm = svgEl("path", { d: "M-5,-23 L-9,-15 M5,-23 L9,-15", stroke: "#1e293b", "stroke-width": 2, "stroke-linecap": "round" }, p.g);
+      svgEl("rect", { x: -5.5, y: -28, width: 11, height: 17, rx: 4, fill: coats[(Math.random() * coats.length) | 0] }, p.g);
+      svgEl("circle", { cx: 0, cy: -31.5, r: 3.8, fill: "#f2c9a6" }, p.g);
+      svgEl("path", { d: "M-4,-32 A4,4 0 0 1 4,-32 Z", fill: hats[(Math.random() * hats.length) | 0] }, p.g);
+    });
+
+    function updateScene(dt) {
+      wheelA += 0.25 * dt;
+      wheelRot.setAttribute("transform", `rotate(${wheelA.toFixed(1)} ${WX} ${WY})`);
+      for (const p of people) {
+        p.x += p.v * dt;
+        if (p.x > 1350) p.x = -350; else if (p.x < -350) p.x = 1350;
+        p.ph += 0.07 * dt;
+        const s = 0.6 + ((p.y - 416) / 124) * 0.75, sw = Math.sin(p.ph) * 4.5;
+        p.l.setAttribute("x2", (-2 + sw).toFixed(1));
+        p.r.setAttribute("x2", (2 - sw).toFixed(1));
+        p.g.setAttribute("transform", `translate(${p.x.toFixed(1)} ${(p.y + Math.sin(p.ph * 0.5) * 1.5).toFixed(1)}) scale(${s.toFixed(2)})`);
+      }
     }
 
-    // ================= ёлки и снег на земле =================
-    function pineSVG(h) {
-      return `<svg width="${h * 0.7}" height="${h}" viewBox="0 0 70 100" aria-hidden="true">
-        <rect x="31" y="84" width="8" height="16" fill="#4a3426"/>
-        <polygon points="35,0 58,34 12,34" fill="#1d4d3b"/>
-        <polygon points="35,18 64,58 6,58" fill="#1a4535"/>
-        <polygon points="35,40 70,88 0,88" fill="#163d2f"/>
-        <polygon points="35,0 44,14 39,12 35,16 30,12 26,14" fill="#f4f9ff"/>
-        <polygon points="35,18 47,34 41,31 35,35 29,31 23,34" fill="#eaf4ff"/>
-        <polygon points="35,40 50,60 43,57 35,62 27,57 20,60" fill="#eaf4ff"/>
-        <polygon points="6,88 70,88 62,84 50,86 35,83 20,86 8,84" fill="#f4f9ff"/>
-      </svg>`;
+    // ================= шатёр из гирлянд над катком =================
+    const canopyC = $("canopy"), cctx = canopyC.getContext("2d");
+    const sprite = document.createElement("canvas");
+    sprite.width = sprite.height = 32;
+    {
+      const g = sprite.getContext("2d"), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, "rgba(255,253,240,1)");
+      gr.addColorStop(0.2, "rgba(255,236,170,.95)");
+      gr.addColorStop(0.5, "rgba(255,198,105,.3)");
+      gr.addColorStop(1, "rgba(255,190,90,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
     }
-    const forest = $("forest");
-    const nPines = Math.round(Math.min(18, Math.max(9, innerWidth / 70)));
-    for (let i = 0; i < nPines; i++) {
-      const d = document.createElement("div");
-      d.className = "pine";
-      const h = rand(60, 130) * (innerHeight > 700 ? 1 : 0.75);
-      d.innerHTML = pineSVG(h);
-      d.style.left = (i / nPines) * 100 + rand(-2, 3) + "%";
-      d.style.zIndex = Math.round(h);
-      d.style.filter = `brightness(${(0.6 + h / 260).toFixed(2)})`;
-      d.style.animationDelay = -rand(0, 5) + "s";
-      forest.appendChild(d);
+    const bulbs = [];
+    const qpt = (a, c, b, t) => { const m = 1 - t; return { x: m * m * a.x + 2 * m * t * c.x + t * t * b.x, y: m * m * a.y + 2 * m * t * c.y + t * t * b.y }; };
+    function along(a, c, b, depthAt, density = 1) {
+      const out = [];
+      let prev = a, acc = 0;
+      for (let k = 1; k <= 500; k++) {
+        const t = k / 500, p = qpt(a, c, b, t), d = depthAt(t);
+        acc += Math.hypot(p.x - prev.x, p.y - prev.y); prev = p;
+        if (acc >= (4.5 + 11 * d) / density) { acc = 0; out.push({ x: p.x, y: p.y, d }); }
+      }
+      return out;
     }
-    const ground = $("ground");
-    for (let i = 0; i < 26; i++) {
-      const s = document.createElement("i");
-      s.className = "sparkle";
-      s.style.left = rand(2, 98) + "%";
-      s.style.top = rand(8, 96) + "%";
-      s.style.animationDelay = -rand(0, 2.4) + "s";
-      ground.appendChild(s);
+    // d: 1 = над головой, 0 = вдали. Загораются волной издалека к нам
+    const addBulb = (x, y, d, refl = false) => bulbs.push({ x, y, r: 1 + 2.5 * d, ph: rand(0, 6.28), sp: rand(1.2, 3.5), on: 0.2 + d * 1.8 + rand(0, 0.25), refl });
+    function drop(p, n, gap) { for (let m = 1; m <= n; m++) addBulb(p.x + rand(-0.4, 0.4), p.y + m * gap, p.d * 0.85); }
+    const NEAR_Y = -270, FAR_Y = 350, RAD = 13;
+    const radials = [];
+    for (let i = 0; i < RAD; i++) {
+      const k = i / (RAD - 1);
+      const a = { x: -1000 + 3000 * k, y: NEAR_Y }, b = { x: -260 + 1520 * k, y: FAR_Y };
+      const c = { x: (a.x + b.x) / 2, y: (NEAR_Y + FAR_Y) / 2 + 120 };
+      radials.push({ a, b, c });
+      along(a, c, b, (t) => 1 - t).forEach((p) => addBulb(p.x, p.y, p.d));
+    }
+    [0.2, 0.46, 0.72].forEach((u) => {
+      const anchors = radials.map((r) => qpt(r.a, r.c, r.b, u));
+      for (let j = 0; j < anchors.length - 1; j++) {
+        const a = anchors[j], b = anchors[j + 1];
+        const c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + Math.hypot(b.x - a.x, b.y - a.y) * 0.16 };
+        along(a, c, b, () => 1 - u, 1.2).forEach((p, idx) => {
+          addBulb(p.x, p.y, p.d);
+          if (idx % 3 === 1) drop(p, 2 + ((Math.random() * 5) | 0), 3 + 7 * p.d);
+        });
+      }
+    });
+    [FAR_Y - 5, FAR_Y + 2].forEach((y) => {
+      along({ x: -700, y }, { x: 500, y: y + 16 }, { x: 1700, y }, () => 0.1, 1.1).forEach((p, idx) => {
+        addBulb(p.x, p.y, 0.12, true);
+        if (idx % 2) drop(p, 1 + ((Math.random() * 4) | 0), 4);
+      });
+    });
+    let litAt = 0;
+    function drawCanopy(now) {
+      cctx.clearRect(0, 0, innerWidth, innerHeight);
+      if (!litAt) return;
+      const lr = land.getBoundingClientRect(), s = lr.height / 600;
+      const ox = lr.left + (lr.width - 1000 * s) / 2, oy = lr.top, t = (now - litAt) / 1000;
+      cctx.globalCompositeOperation = "lighter";
+      for (const b of bulbs) {
+        if (t < b.on) continue;
+        const X = ox + b.x * s, Y = oy + b.y * s;
+        if (X < -20 || X > innerWidth + 20 || Y < -20 || Y > innerHeight + 20) continue;
+        const a = Math.min(1, (t - b.on) * 3) * (0.7 + 0.3 * Math.sin(t * b.sp + b.ph));
+        const size = b.r * s * 4.4;
+        cctx.globalAlpha = a;
+        cctx.drawImage(sprite, X - size / 2, Y - size / 2, size, size);
+        if (b.refl) {
+          cctx.globalAlpha = a * 0.2;
+          const RY = oy + (404 + (404 - b.y) * 1.4) * s, rs = size * 1.4;
+          cctx.drawImage(sprite, X - rs / 2, RY - rs / 2, rs, rs);
+        }
+      }
+      cctx.globalAlpha = 1;
+      cctx.globalCompositeOperation = "source-over";
     }
 
     // ================= канвасы =================
+    const skates = [
+      { el: $("skate1"), t: 0, color: "rgba(255,255,255,.9)", prev: null, dir: 1 },
+      { el: $("skate2"), t: -0.55, color: "rgba(255,180,210,.85)", prev: null, dir: 1 }
+    ];
     const snowC = $("snow"), sctx = snowC.getContext("2d");
     const fxC = $("fx"), fctx = fxC.getContext("2d");
     const trailC = $("trail"), tctx = trailC.getContext("2d");
-    const rink = $("rink");
+    const rinkBox = $("rinkBox"), land = $("land"), vdnh = $("vdnh");
     let dpr = 1, rinkW = 0, rinkH = 0;
 
     function sizeCanvas(c, ctx, w, h) {
@@ -636,9 +778,22 @@
       dpr = Math.min(devicePixelRatio || 1, 2);
       sizeCanvas(snowC, sctx, innerWidth, innerHeight);
       sizeCanvas(fxC, fctx, innerWidth, innerHeight);
-      rinkW = rink.clientWidth; rinkH = rink.clientHeight;
+      sizeCanvas(canopyC, cctx, innerWidth, innerHeight);
+      // масштаб всегда по высоте: на узком экране края обрезаются, на широком сцена по центру
+      vdnh.setAttribute("preserveAspectRatio", land.clientWidth / land.clientHeight > 1000 / 600 ? "xMidYMax meet" : "xMidYMax slice");
+      placeRink();
+    }
+    // область для коньков: видимая часть льда
+    function placeRink() {
+      const ice = $("ice").getBoundingClientRect(), lr = land.getBoundingClientRect();
+      const left = Math.max(ice.left, 0), right = Math.min(ice.right, innerWidth);
+      const top = ice.top, bottom = Math.min(ice.bottom, lr.bottom);
+      rinkBox.style.left = left - lr.left + "px";
+      rinkBox.style.top = top - lr.top + "px";
+      rinkBox.style.width = (rinkW = Math.max(0, right - left)) + "px";
+      rinkBox.style.height = (rinkH = Math.max(0, bottom - top)) + "px";
       sizeCanvas(trailC, tctx, rinkW, rinkH);
-      buildGarland();
+      skates.forEach((sk) => (sk.prev = null));
     }
 
     // снег
@@ -701,22 +856,18 @@
     }, { passive: true });
 
     // ================= коньки на льду =================
-    const skates = [
-      { el: $("skate1"), t: 0, color: "rgba(255,255,255,.9)", prev: null, dir: 1 },
-      { el: $("skate2"), t: -0.55, color: "rgba(255,180,210,.85)", prev: null, dir: 1 }
-    ];
     let skating = false, loops = 0;
     function skatePos(t) {
       // восьмёрка по катку
-      const cx = rinkW / 2, cy = rinkH * 0.55;
-      return { x: cx + rinkW * 0.36 * Math.sin(t), y: cy + rinkH * 0.3 * Math.sin(2 * t) };
+      const cx = rinkW / 2, cy = rinkH * 0.52;
+      return { x: cx + rinkW * 0.34 * Math.sin(t), y: cy + rinkH * 0.3 * Math.sin(2 * t) };
     }
     function updateSkates(dt) {
       tctx.globalCompositeOperation = "destination-out";
       tctx.fillStyle = `rgba(0,0,0,${0.012 * dt})`;
       tctx.fillRect(0, 0, rinkW, rinkH);
       tctx.globalCompositeOperation = "source-over";
-      const rr = rink.getBoundingClientRect();
+      const rr = rinkBox.getBoundingClientRect();
       skates.forEach((sk, i) => {
         const before = sk.t;
         sk.t += 0.011 * dt;
@@ -747,10 +898,18 @@
     const frost = $("frost"), frctx = frost.getContext("2d", { willReadFrequently: true });
     const frostUi = $("frostUi");
     let frostW = 0, melted = false, rubbedOnce = false, lastP = null, lastCheck = 0, rubDist = 0;
-    function drawFrost() {
+    let frostBase = null;
+    function drawFrost(withText = true) {
       const w = innerWidth, h = innerHeight;
       frostW = w;
       frost.width = w; frost.height = h; // dpr 1: дешевле считать
+      if (frostBase && frostBase.width === w && frostBase.height === h) {
+        frctx.globalCompositeOperation = "copy";
+        frctx.drawImage(frostBase, 0, 0);
+        frctx.globalCompositeOperation = "source-over";
+        if (withText) frostWriting(w, h);
+        return;
+      }
       frctx.globalCompositeOperation = "source-over";
       const g = frctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * 0.75);
       g.addColorStop(0, "rgba(226, 239, 252, .96)");
@@ -776,6 +935,30 @@
         const side = i % 4;
         const [x, y, a] = side === 0 ? [rand(0, w), 0, Math.PI / 2] : side === 1 ? [w, rand(0, h), Math.PI] : side === 2 ? [rand(0, w), h, -Math.PI / 2] : [0, rand(0, h), 0];
         branch(x, y, a + rand(-0.6, 0.6), rand(50, 150), 3);
+      }
+      frostBase = document.createElement("canvas");
+      frostBase.width = w; frostBase.height = h;
+      frostBase.getContext("2d").drawImage(frost, 0, 0);
+      if (withText) frostWriting(w, h);
+    }
+    // надпись «пальцем по стеклу»: буквы полупрозрачные, сквозь них видно ночь, по краям иней
+    function frostWriting(w, h) {
+      const big = Math.max(70, Math.min(w * 0.2, 150)), small = Math.max(34, Math.min(w * 0.085, 58));
+      const y1 = h * 0.4, y2 = y1 + small * 1.35;
+      const lines = [[fill(cfg.frostTitle), big, y1], [fill(cfg.frostText), small, y2]];
+      frctx.textAlign = "center"; frctx.textBaseline = "alphabetic"; frctx.lineJoin = "round";
+      frctx.globalCompositeOperation = "source-over";
+      frctx.strokeStyle = "rgba(255,255,255,.95)";
+      for (const [t, size, y] of lines) {
+        frctx.font = `700 ${size}px Caveat, cursive`;
+        frctx.lineWidth = size * 0.1;
+        frctx.strokeText(t, w / 2, y);
+      }
+      frctx.globalCompositeOperation = "destination-out";
+      frctx.fillStyle = "rgba(0,0,0,.62)";
+      for (const [t, size, y] of lines) {
+        frctx.font = `700 ${size}px Caveat, cursive`;
+        frctx.fillText(t, w / 2, y);
       }
     }
     function rubAt(x, y) {
@@ -845,20 +1028,18 @@
     // ================= сцена =================
     let asked = false;
     function startScene() {
-      document.body.classList.add("lit");
-      setTimeout(() => document.body.classList.add("scene"), 300);
+      document.body.classList.add("scene");
+      setTimeout(() => { document.body.classList.add("lit"); litAt = performance.now(); }, 900);
       setTimeout(() => {
-        rinkW = rink.clientWidth; rinkH = rink.clientHeight;
-        sizeCanvas(trailC, tctx, rinkW, rinkH);
+        placeRink();
         document.body.classList.add("skating");
         skating = true;
-      }, 1700);
-      setTimeout(() => document.body.classList.add("engrave"), 2300);
+      }, 2200);
       setTimeout(() => {
         document.body.classList.add("asking");
-        const end = letters($("question"), fill(cfg.question), 0.2, 0.055);
+        const end = letters($("question"), fill(cfg.question), 0.2, 0.07);
         setTimeout(() => { document.body.classList.add("asked"); asked = true; }, (end + 0.7) * 1000);
-      }, 3600);
+      }, 3400);
     }
 
     // ================= «Нет» на льду =================
@@ -1052,6 +1233,8 @@
       }
       sctx.globalAlpha = 1;
 
+      updateScene(dt);
+      drawCanopy(now);
       if (skating) updateSkates(dt);
       stepNo(dt);
 
@@ -1076,7 +1259,14 @@
     // ================= старт =================
     resizeAll();
     makeFlakes();
-    drawFrost();
+    drawFrost(false);
+    // надпись рисуем рукописным шрифтом; если он грузится долго, сначала обычным, потом перерисуем
+    const untouched = () => !melted && rubDist === 0; // только движение мыши ещё ничего не стёрло
+    let wrote = false;
+    const write = () => { if (untouched()) { drawFrost(true); wrote = true; } };
+    // шрифт грузится кусками по алфавитам: просим именно кириллицу из нашей надписи
+    if (document.fonts) document.fonts.load("700 100px Caveat", fill(cfg.frostTitle) + fill(cfg.frostText)).then(write, write);
+    setTimeout(() => !wrote && write(), 3000);
     let lastW = innerWidth;
     addEventListener("resize", () => {
       resizeAll();
