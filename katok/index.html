@@ -2691,12 +2691,12 @@ var qrcode = function() {
     .stamp {
       position: absolute; right: 12px; bottom: 44px;
       border: 3px solid #e11d48; color: #e11d48; border-radius: 10px;
-      font: 900 .85rem/1.15 "Nunito", sans-serif; letter-spacing: .08em; text-align: center; text-transform: uppercase;
-      padding: 6px 10px; transform: rotate(-14deg) scale(3); opacity: 0;
-      mix-blend-mode: multiply;
+      font: 900 .66rem/1.2 "Nunito", sans-serif; letter-spacing: .05em; text-align: center; text-transform: uppercase;
+      padding: 6px 10px; transform: rotate(-10deg) scale(3); opacity: 0;
+      background: rgba(255, 255, 255, .72);
     }
     .ticket.printing .stamp { animation: stamp .35s 2.9s cubic-bezier(.5, 0, .7, 1.4) forwards; }
-    @keyframes stamp { to { transform: rotate(-14deg) scale(1); opacity: .85; } }
+    @keyframes stamp { to { transform: rotate(-10deg) scale(1); opacity: .92; } }
     .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 10px; opacity: 0; transition: opacity .6s; }
     .row.show { opacity: 1; }
     .btn-soft { color: var(--navy); background: #dcebfb; font-size: .95rem; padding: .7em 1.2em; }
@@ -3645,7 +3645,7 @@ var qrcode = function() {
     // билет
     $("tName").textContent = cfg.to; // билет её, гость один
     $("stamp").innerHTML = "";
-    $("stamp").append(cfg.to, document.createElement("br"), "сказала да!");
+    $("stamp").append("Підтверджено", document.createElement("br"), "головнокомандувачем");
 
     // QR-код: настоящий, если библиотека загрузилась, иначе похожий узор
     function drawQR(text) {
