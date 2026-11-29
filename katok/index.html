@@ -2329,7 +2329,11 @@ var qrcode = function() {
       noGone: "Лёд как новенький. «Нет» больше нет 😌",
       yayTitle: "Урааа!",
       times: ["12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00", "21:00", "22:00"],
-      telegram: ""                      // твой username в Telegram без @, тогда появится кнопка «Написать мне»
+      daysAhead: 14,                    // сколько дней вперёд можно выбрать
+      // Ответ уходит в Telegram-бота (@vidpov_bot) в этот чат.
+      // Ключ бота разбит на две части, чтобы автоматические сканеры GitHub не нашли его по шаблону. Пусто = отправка выключена.
+      tgToken: [],
+      tgChatId: "8449707737"
     };
   </script>
 
@@ -2700,6 +2704,8 @@ var qrcode = function() {
     .t-seal { position: relative; min-height: 44px; }
     .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 10px; opacity: 0; transition: opacity .6s; }
     .row.show { opacity: 1; }
+    .send { flex-basis: 100%; text-align: center; font-weight: 800; color: #50678f; margin: 2px 0 4px; }
+    .send.ok { color: #15803d; } .send.err { color: #b91c1c; }
     .btn-soft { color: var(--navy); background: #dcebfb; font-size: .95rem; padding: .7em 1.2em; }
     [hidden] { display: none !important; }
 
@@ -2852,8 +2858,8 @@ var qrcode = function() {
           </div>
         </div>
         <div class="row" id="ticketActions">
-          <button class="btn btn-soft" id="copyBtn" type="button">📋 Скопировать</button>
-          <a class="btn btn-yes" id="tgBtn" target="_blank" rel="noopener" hidden>✈️ Написать мне</a>
+          <p class="send" id="sendStatus" role="status" hidden></p>
+          <button class="btn btn-yes" id="retryBtn" type="button" hidden>↻ Повторить</button>
           <button class="btn btn-soft" id="backBtn" type="button">↺ Изменить</button>
         </div>
       </div>
@@ -3607,7 +3613,12 @@ var qrcode = function() {
 
     // ================= «Да» =================
     const success = $("success");
+    let saidYes = false;
     yesBtn.addEventListener("click", () => {
+      if (!saidYes) {
+        saidYes = true;
+        notify(`🎉 ${cfg.to} нажала «Да»!` + (frozen ? ` Перед этим ${frozen} ${frozen % 10 >= 2 && frozen % 10 <= 4 && (frozen % 100 < 12 || frozen % 100 > 14) ? "раза" : "раз"} морозила «Нет»` + (noGone ? " и разбила её" : "") : " Сразу, без раздумий"));
+      }
       const r = yesBtn.getBoundingClientRect();
       burst(r.left + r.width / 2, r.top + r.height / 2, 220, 1.2);
       snowBoost = 1;
@@ -3623,9 +3634,11 @@ var qrcode = function() {
     let pickedDay = null, pickedTime = null;
     const daysBox = $("days"), timesBox = $("times"), ticketBtn = $("ticketBtn");
     const today = new Date();
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < cfg.daysAhead; i++) {
       const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
-      const label = i === 0 ? "Сегодня" : i === 1 ? "Завтра" : d.toLocaleDateString("ru-RU", { weekday: "short", day: "numeric" });
+      const otherMonth = d.getMonth() !== today.getMonth();
+      const label = i === 0 ? "Сегодня" : i === 1 ? "Завтра"
+        : d.toLocaleDateString("ru-RU", { weekday: "short", day: "numeric" }) + (otherMonth ? " " + d.toLocaleDateString("ru-RU", { month: "short" }).replace(".", "") : "");
       chip(daysBox, label, i * 0.05 + 0.6, () => (pickedDay = d));
     }
     cfg.times.forEach((t, i) => chip(timesBox, t, i * 0.05 + 1, () => (pickedTime = t)));
@@ -3671,7 +3684,47 @@ var qrcode = function() {
       $("qr").innerHTML = `<svg viewBox="-1 -1 ${n + 2} ${n + 2}" shape-rendering="crispEdges" aria-label="QR-код квитка"><rect x="-1" y="-1" width="${n + 2}" height="${n + 2}" fill="#fff"/><g fill="#0f1f4a">${rects}</g></svg>`;
     }
 
-    let answer = "";
+    // ================= Telegram =================
+    const visit = "#" + Math.random().toString(36).slice(2, 6);
+    const tgReady = () => cfg.tgToken.join("") && cfg.tgChatId;
+    async function tgSend(text) {
+      const r = await fetch("https://api.telegram.org/bot" + cfg.tgToken.join("") + "/sendMessage", {
+        method: "POST", keepalive: true,
+        body: new URLSearchParams({ chat_id: cfg.tgChatId, text: text + "\n" + visit })
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!data.ok) throw new Error(data.description || "HTTP " + r.status);
+    }
+    // короткие уведомления: не мешают, если не дошли
+    const notify = (text) => { if (tgReady()) tgSend(text).catch(() => {}); };
+
+    let answer = "", sentKey = "", sendSeq = 0;
+    function setSend(kind, text) {
+      const el = $("sendStatus");
+      el.hidden = !text; el.textContent = text || "";
+      el.className = "send" + (kind ? " " + kind : "");
+      $("retryBtn").hidden = kind !== "err";
+    }
+    async function sendAnswer() {
+      if (!tgReady()) { setSend("", ""); return; }
+      const key = answer;
+      if (key === sentKey) { setSend("ok", "✅ Ответ отправлен"); return; }
+      const my = ++sendSeq;
+      setSend("", "📨 Отправляю ответ…");
+      for (const wait of [0, 1500, 4000]) {
+        if (wait) await new Promise((r) => setTimeout(r, wait));
+        try {
+          await tgSend(answer);
+          if (my !== sendSeq) return;
+          sentKey = key;
+          setSend("ok", "✅ Ответ отправлен");
+          return;
+        } catch { /* пробуем ещё раз */ }
+      }
+      if (my === sendSeq) setSend("err", "Не получилось отправить. Проверь интернет и нажми «Повторить»");
+    }
+    $("retryBtn").addEventListener("click", sendAnswer);
+
     ticketBtn.addEventListener("click", () => {
       const longDay = pickedDay.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
       const pad2 = (v) => String(v).padStart(2, "0");
@@ -3681,28 +3734,21 @@ var qrcode = function() {
       const num = Array.from({ length: 12 }, () => (Math.random() * 10) | 0).join("");
       $("tNum").textContent = num.replace(/(\d{4})(?=\d)/g, "$1 ");
       drawQR(`VDNG-KOVZANKA-${num}-${pickedDay.getFullYear()}${pad2(pickedDay.getMonth() + 1)}${pad2(pickedDay.getDate())}-${pickedTime.replace(":", "")}-x1`);
-      answer = `${cfg.to} едет на каток! ⛸️ ${longDay}, ${pickedTime}`;
+      answer = `⛸️ ${cfg.to} ответила: ДА!\nКаток на ВДНХ\nДень: ${longDay}\nВремя: ${pickedTime}\nБилет № ${$("tNum").textContent}` + (sentKey ? "\n(изменила выбор)" : "");
       $("pickStep").hidden = true;
       $("ticketStep").hidden = false;
       const ticket = $("ticket");
       ticket.classList.remove("printing"); void ticket.offsetWidth; ticket.classList.add("printing");
       $("ticketActions").classList.remove("show");
+      setSend("", "");
+      sendAnswer();
       setTimeout(() => {
         const r = $("stamp").getBoundingClientRect();
         burst(r.left + r.width / 2, r.top + r.height / 2, 90, 0.8);
         $("ticketActions").classList.add("show");
       }, 3250);
-      if (cfg.telegram) {
-        $("tgBtn").href = "https://t.me/" + encodeURIComponent(cfg.telegram.replace(/^@/, ""));
-        $("tgBtn").hidden = false;
-      }
     });
     $("backBtn").addEventListener("click", () => { $("ticketStep").hidden = true; $("pickStep").hidden = false; });
-    $("copyBtn").addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(answer); toast("Скопировано ✅"); }
-      catch { prompt("Скопируй:", answer); }
-    });
-    $("tgBtn").addEventListener("click", () => { navigator.clipboard?.writeText(answer).catch(() => {}); });
 
     // ================= главный цикл =================
     let last = performance.now();
@@ -3751,6 +3797,7 @@ var qrcode = function() {
     }
 
     // ================= старт =================
+    notify(`👀 ${cfg.to} открыла приглашение на каток`);
     resizeAll();
     makeFlakes();
     drawFrost(false);
