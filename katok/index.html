@@ -23,8 +23,9 @@
       question: "Пошли на каток?",
       sub: "обещаю ловить, если будет скользко 🤝",
       yes: "Да! ⛸️",
-      // кнопка «Нет» меняет текст при каждой попытке, а после последней тает
-      noPhrases: ["Нет", "Скользко! 😅", "Не догонишь ⛸️", "Лёд тонкий…", "Ну {to}!", "Уезжаю…", "Таю…"],
+      // кнопка «Нет» замерзает с каждым нажатием, а после последнего разлетается на льдинки
+      noPhrases: ["Нет", "Точно нет? 🥶", "Х-холодно…", "Замерзаю…", "Ой-ой, трещит…"],
+      noGone: "Лёд как новенький. «Нет» больше нет 😌",
       yayTitle: "Урааа!",
       yayText: "Когда едем кататься?",
       times: ["16:00", "17:00", "18:00", "19:00", "20:00", "21:00"],
@@ -199,17 +200,66 @@
     body.asked .buttons .btn { animation: pop .6s cubic-bezier(.3, 1.6, .5, 1) forwards; }
     body.asked .buttons .btn-no { animation-delay: .15s; }
     @keyframes pop { to { opacity: 1; transform: scale(var(--s, 1)); } }
-    .btn-no.ice {
-      position: fixed; left: 0; top: 0; z-index: 7; margin: 0; opacity: 1; animation: none !important;
-      transform: translate(var(--x), var(--y)) rotate(var(--r));
-      transition: none;
+    /* «Нет» замерзает */
+    .btn-no { position: relative; }
+    .btn-no.ready { animation: none !important; opacity: 1; transform: none; }
+    .btn-no.ready:hover { animation: shiver .45s linear infinite !important; }
+    .btn-no.shiver { animation: shiver .4s linear !important; }
+    @keyframes shiver {
+      0%, 100% { translate: 0 0; } 20% { translate: -3px 0; } 40% { translate: 3px 1px; }
+      60% { translate: -2px -1px; } 80% { translate: 2px 0; }
     }
-    .btn-no.melt { animation: melt 1.1s ease-in forwards !important; pointer-events: none; }
-    @keyframes melt {
-      0%   { transform: translate(var(--x), var(--y)) rotate(var(--r)); }
-      35%  { transform: translate(var(--x), var(--y)) rotate(0) scale(1.08, .85); background: #cfe9ff; color: transparent; }
-      70%  { transform: translate(var(--x), calc(var(--y) + 18px)) scale(1.5, .25); background: #9fd0ff; color: transparent; border-radius: 50%; filter: blur(1px); }
-      100% { transform: translate(var(--x), calc(var(--y) + 24px)) scale(2, .08); background: #9fd0ff; color: transparent; opacity: 0; filter: blur(3px); }
+    .btn-no[data-stage] {
+      color: #24406e;
+      background: linear-gradient(135deg, #f8fdff, #bfe6ff);
+      box-shadow: inset 0 0 14px rgba(255,255,255,.95), 0 0 0 2px rgba(186,230,253,.9), 0 8px 20px -8px rgba(0,0,0,.5);
+      transition: padding .5s, border-radius .5s, background .5s, color .5s, box-shadow .5s;
+    }
+    .btn-no[data-stage]::before {
+      content: ""; position: absolute; inset: 3px; border-radius: inherit; pointer-events: none;
+      background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.85) 45%, transparent 58%);
+      background-size: 250% 100%; animation: gleam 2.4s ease-in-out infinite;
+    }
+    @keyframes gleam { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+    .btn-no[data-stage="2"]::after, .btn-no[data-stage="3"]::after, .btn-no[data-stage="4"]::after {
+      content: ""; position: absolute; left: 10%; right: 10%; top: calc(100% - 3px); height: 18px;
+      background: linear-gradient(#f0f9ff, #7dd3fc);
+      clip-path: polygon(0 0, 100% 0, 97% 35%, 92% 0, 86% 90%, 79% 0, 71% 55%, 63% 0, 55% 100%, 47% 0, 39% 65%, 31% 0, 23% 85%, 15% 0, 8% 45%, 3% 0);
+      transform-origin: top; animation: icicles .7s ease-out both;
+    }
+    @keyframes icicles { from { transform: scaleY(0); } }
+    .btn-no[data-stage="3"], .btn-no[data-stage="4"] {
+      padding: .95em 1.9em; border-radius: 14px;
+      color: rgba(20, 45, 90, .55); text-shadow: 0 1px 0 rgba(255,255,255,.8);
+      background: linear-gradient(160deg, rgba(240,250,255,.97), rgba(165,216,255,.92) 45%, rgba(120,190,245,.94) 55%, rgba(205,235,255,.97));
+      box-shadow: inset 0 2px 0 rgba(255,255,255,.95), inset 0 -8px 16px rgba(70,140,210,.45), 0 0 0 2px #e0f2fe, 0 0 24px rgba(160,215,255,.6), 0 12px 26px -8px rgba(40,90,160,.7);
+    }
+    .cracks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+    .cracks path {
+      fill: none; stroke: rgba(255,255,255,.98); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+      stroke-dasharray: var(--len); stroke-dashoffset: var(--len);
+      filter: drop-shadow(0 0 1px rgba(30, 80, 150, .9));
+      animation: crack .35s ease-out forwards;
+    }
+    @keyframes crack { to { stroke-dashoffset: 0; } }
+
+    /* ледозаливочная машина */
+    .zamboni { position: fixed; left: 0; bottom: 3svh; z-index: 9; width: 180px; height: 104px; pointer-events: none; will-change: transform; }
+    .zamboni .spin { transform-box: fill-box; transform-origin: center; animation: spin .7s linear infinite; }
+    .zamboni .brush { animation-duration: .25s; }
+    .zamboni .beacon { animation: beacon .5s steps(2) infinite; }
+    .zamboni .body { animation: rumble .18s ease-in-out infinite alternate; }
+    .zamboni .puff { transform-box: fill-box; transform-origin: center; opacity: 0; animation: zpuff 1.2s ease-out infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes beacon { 0% { fill: #f97316; } 50% { fill: #fde047; } }
+    @keyframes rumble { to { transform: translateY(1.2px); } }
+    @keyframes zpuff { 0% { opacity: .7; transform: translate(0, 0) scale(.5); } 100% { opacity: 0; transform: translate(-26px, -22px) scale(2); } }
+    .fresh {
+      position: fixed; left: 0; bottom: calc(3svh + 2px); height: 20px; width: 0; z-index: 6; pointer-events: none;
+      border-radius: 10px;
+      background: linear-gradient(90deg, rgba(255,255,255,0), rgba(225,243,255,.6) 25%, rgba(255,255,255,.85));
+      box-shadow: 0 0 18px rgba(200, 230, 255, .8);
+      transition: opacity 1.6s;
     }
     .toast {
       position: fixed; left: 50%; bottom: 5svh; z-index: 8;
@@ -425,7 +475,7 @@
       <p class="sub" id="sub"></p>
       <div class="buttons">
         <button class="btn btn-yes" id="yesBtn" type="button"></button>
-        <button class="btn btn-no" id="noBtn" type="button"></button>
+        <button class="btn btn-no" id="noBtn" type="button"><span id="noLbl"></span></button>
       </div>
     </section>
   </div>
@@ -484,6 +534,32 @@
     </div>
   </section>
 
+  <div class="fresh" id="fresh" aria-hidden="true"></div>
+  <svg class="zamboni" id="zamboni" viewBox="0 0 180 104" aria-hidden="true" hidden>
+    <ellipse cx="92" cy="101" rx="82" ry="3.5" fill="rgba(20,40,80,.25)"/>
+    <g class="body">
+      <circle class="puff" cx="16" cy="22" r="5" fill="#e5e7eb"/><circle class="puff" cx="16" cy="22" r="5" fill="#e5e7eb" style="animation-delay:.6s"/>
+      <rect x="13" y="20" width="6" height="14" fill="#475569"/>
+      <rect x="20" y="22" width="70" height="24" rx="6" fill="#e5e7eb"/>
+      <path d="M30,24 v20 M42,24 v20 M54,24 v20 M66,24 v20 M78,24 v20" stroke="#cbd5e1" stroke-width="2"/>
+      <rect x="10" y="42" width="132" height="44" rx="10" fill="#2563eb"/>
+      <rect x="10" y="60" width="132" height="8" fill="#ffffff"/>
+      <circle cx="62" cy="52" r="7" fill="#ffffff"/>
+      <path d="M62,46 v12 M56.8,49 l10.4,6 M56.8,55 l10.4,-6" stroke="#2563eb" stroke-width="1.6" stroke-linecap="round"/>
+      <rect x="96" y="10" width="48" height="6" rx="3" fill="#1e3a8a"/>
+      <path d="M100,16 V42 M140,16 V42" stroke="#1e3a8a" stroke-width="3"/>
+      <rect x="102" y="17" width="36" height="25" rx="2" fill="rgba(186,230,253,.55)"/>
+      <rect x="111" y="35" width="18" height="10" rx="3" fill="#ef4444"/>
+      <circle cx="120" cy="30" r="7" fill="#f2c9a6"/>
+      <path d="M113,28 a7,7 0 0 1 14,0 Z" fill="#ef4444"/><circle cx="120" cy="20" r="2.4" fill="#ffffff"/>
+      <circle cx="123" cy="30" r="1" fill="#1f2937"/>
+      <rect class="beacon" x="115" y="2" width="10" height="8" rx="3" fill="#f97316"/>
+      <rect x="140" y="66" width="28" height="16" rx="4" fill="#475569"/>
+      <g class="spin brush"><circle cx="158" cy="88" r="8" fill="#94a3b8"/><path d="M150,88 h16 M158,80 v16 M152.3,82.3 l11.4,11.4 M152.3,93.7 l11.4,-11.4" stroke="#334155" stroke-width="1.5"/></g>
+    </g>
+    <g class="spin"><circle cx="40" cy="88" r="13" fill="#111827"/><circle cx="40" cy="88" r="5" fill="#94a3b8"/><path d="M40,77 v22 M29,88 h22" stroke="#4b5563" stroke-width="2"/></g>
+    <g class="spin"><circle cx="112" cy="88" r="13" fill="#111827"/><circle cx="112" cy="88" r="5" fill="#94a3b8"/><path d="M112,77 v22 M101,88 h22" stroke="#4b5563" stroke-width="2"/></g>
+  </svg>
   <div class="toast" id="toast" role="status"></div>
   <canvas id="fx" class="layer" aria-hidden="true"></canvas>
 
@@ -505,7 +581,7 @@
     $("frostText").textContent = fill(cfg.frostText);
     $("sub").textContent = fill(cfg.sub);
     $("yesBtn").textContent = cfg.yes;
-    $("noBtn").textContent = fill(cfg.noPhrases[0]);
+    $("noLbl").textContent = fill(cfg.noPhrases[0]);
 
     const graphemes = (s) => window.Intl && Intl.Segmenter
       ? Array.from(new Intl.Segmenter("ru", { granularity: "grapheme" }).segment(s), (x) => x.segment)
@@ -1038,85 +1114,162 @@
       setTimeout(() => {
         document.body.classList.add("asking");
         const end = letters($("question"), fill(cfg.question), 0.2, 0.07);
-        setTimeout(() => { document.body.classList.add("asked"); asked = true; }, (end + 0.7) * 1000);
+        setTimeout(() => {
+          document.body.classList.add("asked"); asked = true;
+          setTimeout(() => noBtn.classList.add("ready"), 900);
+        }, (end + 0.7) * 1000);
       }, 3400);
     }
 
-    // ================= «Нет» на льду =================
-    const yesBtn = $("yesBtn"), noBtn = $("noBtn");
-    const nb = { x: 0, y: 0, vx: 0, vy: 0, r: 0, vr: 0, on: false, gone: false };
-    let pushes = 0, lastPush = 0;
-    function setNb() {
-      noBtn.style.setProperty("--x", nb.x.toFixed(1) + "px");
-      noBtn.style.setProperty("--y", nb.y.toFixed(1) + "px");
-      noBtn.style.setProperty("--r", nb.r.toFixed(1) + "deg");
-    }
-    function pushNo(fx, fy) {
-      if (nb.gone || !asked) return;
-      const now = performance.now();
-      if (now - lastPush < 220) return;
-      lastPush = now;
-      const r = noBtn.getBoundingClientRect();
-      if (!nb.on) {
-        nb.on = true;
-        nb.x = r.left; nb.y = r.top;
-        // запасное место, чтобы «Да» не прыгала
-        const ph = document.createElement("span");
-        ph.style.cssText = `display:inline-block;width:${r.width}px;height:${r.height}px`;
-        noBtn.after(ph);
-        document.body.appendChild(noBtn);
-        noBtn.classList.add("ice");
-        setNb();
-      }
-      const cx = nb.x + r.width / 2, cy = nb.y + r.height / 2;
-      let dx = cx - fx, dy = cy - fy, d = Math.hypot(dx, dy);
-      if (d < 4) { const a = rand(0, 6.28); dx = Math.cos(a); dy = Math.sin(a); d = 1; }
-      const sp = rand(15, 24);
-      nb.vx += (dx / d) * sp; nb.vy += (dy / d) * sp;
-      nb.vr += rand(-25, 25);
-      spark(cx, cy, "#e0f2ff", 10, 3);
+    // ================= «Нет» замерзает и разлетается =================
+    const yesBtn = $("yesBtn"), noBtn = $("noBtn"), noLbl = $("noLbl");
+    let frozen = 0, noGone = false, lastHit = 0, crackSvg = null;
+    const shards = [];
+    let zam = null;
 
-      pushes++;
-      yesBtn.style.setProperty("--s", Math.min(1 + pushes * 0.12, 1.75).toFixed(2));
-      yesBtn.style.transform = `scale(${Math.min(1 + pushes * 0.12, 1.75)})`;
-      if (pushes >= cfg.noPhrases.length) { meltNo(); return; }
-      noBtn.textContent = fill(cfg.noPhrases[pushes]);
+    function hitNo(px, py) {
+      if (noGone || !asked) return;
+      const now = performance.now();
+      if (now - lastHit < 180) return;
+      lastHit = now;
+      frozen++;
+      const k = Math.min(1 + frozen * 0.14, 1.7);
+      yesBtn.style.setProperty("--s", k.toFixed(2));
+      yesBtn.style.transform = `scale(${k})`;
+      spark(px, py, "#e0f2fe", 14, 3);
+      burst(px, py, 10, 0.35);
+      if (frozen >= cfg.noPhrases.length) { shatter(px, py); return; }
+      noBtn.dataset.stage = Math.min(frozen, 4);
+      noLbl.textContent = fill(cfg.noPhrases[frozen]);
+      noBtn.classList.remove("shiver"); void noBtn.offsetWidth; noBtn.classList.add("shiver");
+      if (frozen >= 3) setTimeout(() => addCracks(px, py), 60); // ждём, пока глыба примет размер
     }
-    function meltNo() {
-      nb.gone = true;
-      nb.vx = nb.vy = nb.vr = 0;
-      noBtn.classList.add("melt");
+
+    // трещины расходятся от места нажатия
+    function addCracks(px, py) {
       const r = noBtn.getBoundingClientRect();
-      for (let i = 0; i < 14; i++) setTimeout(() => spark(r.left + r.width / 2 + rand(-30, 30), r.top + r.height, "#9fd0ff", 2, 1), i * 50);
-      setTimeout(() => noBtn.remove(), 1200);
-      toast("«Нет» растаяла 💧 Осталось только одно");
+      if (!crackSvg) {
+        crackSvg = document.createElementNS(NS, "svg");
+        crackSvg.setAttribute("class", "cracks");
+        noBtn.appendChild(crackSvg);
+      }
+      crackSvg.setAttribute("viewBox", `0 0 ${r.width} ${r.height}`);
+      const ox = Math.max(6, Math.min(r.width - 6, px - r.left)), oy = Math.max(6, Math.min(r.height - 6, py - r.top));
+      const n = 6 + ((Math.random() * 3) | 0);
+      for (let i = 0; i < n; i++) {
+        let a = (i / n) * Math.PI * 2 + rand(-0.3, 0.3), x = ox, y = oy, d = `M${x.toFixed(1)},${y.toFixed(1)}`, len = 0;
+        const segs = 3 + ((Math.random() * 3) | 0);
+        for (let j = 0; j < segs; j++) {
+          const l = rand(6, 16);
+          a += rand(-0.55, 0.55);
+          x += Math.cos(a) * l; y += Math.sin(a) * l; len += l;
+          d += ` L${x.toFixed(1)},${y.toFixed(1)}`;
+        }
+        const p = svgEl("path", { d }, crackSvg);
+        p.style.setProperty("--len", Math.ceil(len) + 1);
+        p.style.animationDelay = (i * 0.03).toFixed(2) + "s";
+      }
     }
-    function stepNo(dt) {
-      if (!nb.on || nb.gone) return;
-      if (Math.abs(nb.vx) + Math.abs(nb.vy) + Math.abs(nb.vr) < 0.05) return;
-      const w = noBtn.offsetWidth, h = noBtn.offsetHeight, pad = 6;
-      nb.x += nb.vx * dt; nb.y += nb.vy * dt; nb.r += nb.vr * dt * 0.4;
-      const f = Math.pow(0.965, dt);
-      nb.vx *= f; nb.vy *= f; nb.vr *= Math.pow(0.94, dt);
-      if (nb.x < pad) { nb.x = pad; nb.vx = Math.abs(nb.vx) * 0.8; nb.vr += 8; }
-      if (nb.x > innerWidth - w - pad) { nb.x = innerWidth - w - pad; nb.vx = -Math.abs(nb.vx) * 0.8; nb.vr -= 8; }
-      if (nb.y < pad) { nb.y = pad; nb.vy = Math.abs(nb.vy) * 0.8; }
-      if (nb.y > innerHeight - h - pad) { nb.y = innerHeight - h - pad; nb.vy = -Math.abs(nb.vy) * 0.8; }
-      setNb();
-    }
-    // мышь: убегает, когда курсор рядом
-    addEventListener("pointermove", (e) => {
-      if (e.pointerType !== "mouse" || nb.gone || !asked) return;
+
+    // глыба раскалывается на льдинки
+    function shatter(px, py) {
+      noGone = true;
       const r = noBtn.getBoundingClientRect();
-      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      if (Math.hypot(e.clientX - cx, e.clientY - cy) < Math.max(r.width, r.height) / 2 + 30) pushNo(e.clientX, e.clientY);
-    }, { passive: true });
-    // палец: отскальзывает при касании
-    noBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); pushNo(e.clientX, e.clientY); });
+      const cols = 6, rows = 3, grid = [];
+      for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
+        const edge = i === 0 || j === 0 || i === cols || j === rows;
+        grid.push({ x: r.left + (i / cols) * r.width + (edge ? 0 : rand(-6, 6)), y: r.top + (j / rows) * r.height + (edge ? 0 : rand(-4, 4)) });
+      }
+      const at = (i, j) => grid[j * (cols + 1) + i];
+      const floorTop = innerHeight - innerHeight * 0.03 - 70;
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+        const q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+        const tris = Math.random() < 0.5 ? [[q[0], q[1], q[2]], [q[0], q[2], q[3]]] : [[q[0], q[1], q[3]], [q[1], q[2], q[3]]];
+        for (const t of tris) {
+          const cx = (t[0].x + t[1].x + t[2].x) / 3, cy = (t[0].y + t[1].y + t[2].y) / 3;
+          const dx = cx - px, dy = cy - py, d = Math.hypot(dx, dy) || 1;
+          shards.push({
+            x: cx, y: cy, pts: t.map((p) => ({ x: p.x - cx, y: p.y - cy })),
+            vx: (dx / d) * rand(3, 9) + rand(-2, 2), vy: (dy / d) * rand(2, 6) - rand(5, 10),
+            rot: 0, vr: rand(-0.35, 0.35), floor: floorTop + rand(0, 60), landed: false, a: 1, gone: false
+          });
+        }
+      }
+      burst(r.left + r.width / 2, r.top + r.height / 2, 50, 0.7);
+      spark(r.left + r.width / 2, r.top + r.height / 2, "#ffffff", 30, 4);
+      if (!reduce) { $("world").classList.remove("shake"); void $("world").offsetWidth; $("world").classList.add("shake"); }
+      noBtn.style.visibility = "hidden";
+      setTimeout(() => noBtn.remove(), 450);
+      setTimeout(startZamboni, 1400);
+    }
+
+    function startZamboni() {
+      const el = $("zamboni");
+      el.removeAttribute("hidden"); // у svg нет свойства .hidden, только атрибут
+      $("fresh").style.opacity = 1;
+      zam = { x: -200 };
+    }
+
+    function updateShards(dt) {
+      const W = innerWidth;
+      for (const s of shards) {
+        if (s.gone) { s.a -= 0.08 * dt; continue; }
+        if (!s.landed) {
+          s.vy += 0.45 * dt;
+          s.x += s.vx * dt; s.y += s.vy * dt; s.rot += s.vr * dt;
+          if (s.y >= s.floor) {
+            s.y = s.floor;
+            if (s.vy > 3) { s.vy *= -0.35; s.vx *= 0.7; spark(s.x, s.y, "#e0f2fe", 2, 1); }
+            else { s.vy = 0; s.landed = true; }
+          }
+        } else {
+          // скользят по льду и останавливаются
+          s.x += s.vx * dt; s.vx *= Math.pow(0.97, dt);
+          s.rot += s.vr * dt; s.vr *= Math.pow(0.9, dt);
+        }
+        if (s.x < 8) { s.x = 8; s.vx = Math.abs(s.vx) * 0.6; }
+        if (s.x > W - 8) { s.x = W - 8; s.vx = -Math.abs(s.vx) * 0.6; }
+      }
+      if (zam) {
+        zam.x += 2.4 * dt;
+        $("zamboni").style.transform = `translateX(${zam.x.toFixed(1)}px)`;
+        $("fresh").style.width = Math.max(0, zam.x + 24) + "px";
+        const front = zam.x + 168, top = innerHeight - innerHeight * 0.03 - 115;
+        for (const s of shards) {
+          if (!s.gone && s.x < front && s.x > zam.x && s.y > top) { s.gone = true; spark(s.x, s.y, "#e0f2fe", 5, 1.6); }
+        }
+        if (zam.x > innerWidth + 30) {
+          zam = null;
+          $("zamboni").setAttribute("hidden", "");
+          shards.forEach((s) => (s.gone = true));
+          setTimeout(() => ($("fresh").style.opacity = 0), 600);
+          toast(fill(cfg.noGone));
+        }
+      }
+      // рисуем льдинки
+      for (let i = shards.length - 1; i >= 0; i--) if (shards[i].a <= 0) shards.splice(i, 1);
+      for (const s of shards) {
+        fctx.save();
+        fctx.globalAlpha = Math.max(0, s.a);
+        fctx.translate(s.x, s.y); fctx.rotate(s.rot);
+        fctx.beginPath();
+        s.pts.forEach((p, i) => (i ? fctx.lineTo(p.x, p.y) : fctx.moveTo(p.x, p.y)));
+        fctx.closePath();
+        fctx.fillStyle = "rgba(196, 230, 255, .88)";
+        fctx.fill();
+        fctx.strokeStyle = "rgba(255,255,255,.95)"; fctx.lineWidth = 1.2; fctx.stroke();
+        fctx.beginPath(); fctx.moveTo(s.pts[0].x * 0.5, s.pts[0].y * 0.5); fctx.lineTo(s.pts[1].x * 0.5, s.pts[1].y * 0.5);
+        fctx.strokeStyle = "rgba(255,255,255,.8)"; fctx.stroke();
+        fctx.restore();
+      }
+    }
+
     noBtn.addEventListener("click", (e) => {
       e.preventDefault();
-      const y = yesBtn.getBoundingClientRect();
-      pushNo(y.left + y.width / 2, y.top + y.height / 2); // клавиатура
+      const r = noBtn.getBoundingClientRect();
+      // клавиатура: e.clientX = 0, бьём в центр
+      const x = e.clientX || r.left + r.width / 2, y = e.clientY || r.top + r.height / 2;
+      hitNo(x, y);
     });
 
     let toastTimer;
@@ -1133,7 +1286,6 @@
       burst(r.left + r.width / 2, r.top + r.height / 2, 220, 1.2);
       snowBoost = 1;
       if (!reduce) { $("world").classList.remove("shake"); void $("world").offsetWidth; $("world").classList.add("shake"); }
-      if (!nb.gone && nb.on) noBtn.style.visibility = "hidden";
       setTimeout(() => {
         success.classList.add("show");
         success.removeAttribute("aria-hidden");
@@ -1236,7 +1388,6 @@
       updateScene(dt);
       drawCanopy(now);
       if (skating) updateSkates(dt);
-      stepNo(dt);
 
       // частицы
       fctx.clearRect(0, 0, w, h);
@@ -1253,6 +1404,7 @@
         else { fctx.fillStyle = p.c; fctx.shadowColor = p.c; fctx.shadowBlur = 6; fctx.beginPath(); fctx.arc(0, 0, p.s, 0, 6.283); fctx.fill(); }
         fctx.restore();
       }
+      updateShards(dt);
       requestAnimationFrame(frame);
     }
 
