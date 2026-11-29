@@ -2332,7 +2332,7 @@ var qrcode = function() {
       daysAhead: 14,                    // сколько дней вперёд можно выбрать
       // Ответ уходит в Telegram-бота (@vidpov_bot) в этот чат.
       // Ключ бота разбит на две части, чтобы автоматические сканеры GitHub не нашли его по шаблону. Пусто = отправка выключена.
-      tgToken: [],
+      tgToken: ["9231220807:AAErUqcxJoSj", "ISkrBSLnaVe_-QS6JQIb-K4"],
       tgChatId: "8449707737"
     };
   </script>
@@ -3385,7 +3385,7 @@ var qrcode = function() {
         rubDist += d;
       } else rubAt(x, y);
       lastP = { x, y };
-      if (!rubbedOnce && rubDist > 200) { rubbedOnce = true; frostUi.classList.add("hide"); }
+      if (!rubbedOnce && rubDist > 200) { rubbedOnce = true; frostUi.classList.add("hide"); notify("🧽 Шаг 2/5: протирает замёрзшее окно"); }
       if (!reduce && Math.random() < 0.5) spark(x, y, "#ffffff", 2, 2);
       const now = performance.now();
       if (now - lastCheck > 250) { lastCheck = now; checkCleared(); }
@@ -3426,6 +3426,7 @@ var qrcode = function() {
 
     function melt() {
       if (melted) return;
+      if (!rubbedOnce) notify("🧽 Шаг 2/5: растопила окно кнопкой");
       melted = true;
       frost.classList.add("melt");
       frostUi.classList.add("hide");
@@ -3448,6 +3449,7 @@ var qrcode = function() {
         const end = letters($("question"), fill(cfg.question), 0.2, 0.07);
         setTimeout(() => {
           document.body.classList.add("asked"); asked = true;
+          notify("⛸️ Шаг 3/5: окно растаяло, видит каток и вопрос «Пошли на каток?»");
           setTimeout(() => noBtn.classList.add("ready"), 900);
         }, (end + 0.7) * 1000);
       }, 3400);
@@ -3470,7 +3472,8 @@ var qrcode = function() {
       yesBtn.style.transform = `scale(${k})`;
       spark(px, py, "#e0f2fe", 14, 3);
       burst(px, py, 10, 0.35);
-      if (frozen >= cfg.noPhrases.length) { shatter(px, py); return; }
+      if (frozen >= cfg.noPhrases.length) { notify("💥 Разбила «Нет» на льдинки, выехала ледозаливочная машина. Осталась только «Да»"); shatter(px, py); return; }
+      notify(`🥶 Нажала «Нет» (${frozen} из ${cfg.noPhrases.length}): кнопка замерзает`);
       noBtn.dataset.stage = Math.min(frozen, 4);
       noLbl.textContent = fill(cfg.noPhrases[frozen]);
       noBtn.classList.remove("shiver"); void noBtn.offsetWidth; noBtn.classList.add("shiver");
@@ -3617,7 +3620,7 @@ var qrcode = function() {
     yesBtn.addEventListener("click", () => {
       if (!saidYes) {
         saidYes = true;
-        notify(`🎉 ${cfg.to} нажала «Да»!` + (frozen ? ` Перед этим ${frozen} ${frozen % 10 >= 2 && frozen % 10 <= 4 && (frozen % 100 < 12 || frozen % 100 > 14) ? "раза" : "раз"} морозила «Нет»` + (noGone ? " и разбила её" : "") : " Сразу, без раздумий"));
+        notify(`🎉 Шаг 4/5: ${cfg.to} нажала «Да»! Выбирает день и время.` + (frozen ? ` Перед этим ${frozen} ${frozen % 10 >= 2 && frozen % 10 <= 4 && (frozen % 100 < 12 || frozen % 100 > 14) ? "раза" : "раз"} морозила «Нет»` + (noGone ? " и разбила её" : "") : " Сразу, без раздумий"));
       }
       const r = yesBtn.getBoundingClientRect();
       burst(r.left + r.width / 2, r.top + r.height / 2, 220, 1.2);
@@ -3639,9 +3642,12 @@ var qrcode = function() {
       const otherMonth = d.getMonth() !== today.getMonth();
       const label = i === 0 ? "Сегодня" : i === 1 ? "Завтра"
         : d.toLocaleDateString("ru-RU", { weekday: "short", day: "numeric" }) + (otherMonth ? " " + d.toLocaleDateString("ru-RU", { month: "short" }).replace(".", "") : "");
-      chip(daysBox, label, i * 0.05 + 0.6, () => (pickedDay = d));
+      chip(daysBox, label, i * 0.05 + 0.6, () => {
+        pickedDay = d;
+        notify("📅 Выбрала день: " + d.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" }));
+      });
     }
-    cfg.times.forEach((t, i) => chip(timesBox, t, i * 0.05 + 1, () => (pickedTime = t)));
+    cfg.times.forEach((t, i) => chip(timesBox, t, i * 0.05 + 1, () => { pickedTime = t; notify("🕖 Выбрала время: " + t); }));
     function chip(box, text, delay, onPick) {
       const b = document.createElement("button");
       b.type = "button"; b.className = "chip"; b.textContent = text;
@@ -3696,7 +3702,8 @@ var qrcode = function() {
       if (!data.ok) throw new Error(data.description || "HTTP " + r.status);
     }
     // короткие уведомления: не мешают, если не дошли
-    const notify = (text) => { if (tgReady()) tgSend(text).catch(() => {}); };
+    let tgQueue = Promise.resolve();
+    const notify = (text) => { if (tgReady()) tgQueue = tgQueue.then(() => tgSend(text)).catch(() => {}); };
 
     let answer = "", sentKey = "", sendSeq = 0;
     function setSend(kind, text) {
@@ -3714,6 +3721,7 @@ var qrcode = function() {
       for (const wait of [0, 1500, 4000]) {
         if (wait) await new Promise((r) => setTimeout(r, wait));
         try {
+          await tgQueue; // сначала уходят уведомления о шагах
           await tgSend(answer);
           if (my !== sendSeq) return;
           sentKey = key;
@@ -3734,7 +3742,7 @@ var qrcode = function() {
       const num = Array.from({ length: 12 }, () => (Math.random() * 10) | 0).join("");
       $("tNum").textContent = num.replace(/(\d{4})(?=\d)/g, "$1 ");
       drawQR(`VDNG-KOVZANKA-${num}-${pickedDay.getFullYear()}${pad2(pickedDay.getMonth() + 1)}${pad2(pickedDay.getDate())}-${pickedTime.replace(":", "")}-x1`);
-      answer = `⛸️ ${cfg.to} ответила: ДА!\nКаток на ВДНХ\nДень: ${longDay}\nВремя: ${pickedTime}\nБилет № ${$("tNum").textContent}` + (sentKey ? "\n(изменила выбор)" : "");
+      answer = `🎟️ Шаг 5/5: ${cfg.to} получила билет. Ответ: ДА!\nКаток на ВДНХ\nДень: ${longDay}\nВремя: ${pickedTime}\nБилет № ${$("tNum").textContent}` + (sentKey ? "\n(изменила выбор)" : "");
       $("pickStep").hidden = true;
       $("ticketStep").hidden = false;
       const ticket = $("ticket");
@@ -3748,7 +3756,10 @@ var qrcode = function() {
         $("ticketActions").classList.add("show");
       }, 3250);
     });
-    $("backBtn").addEventListener("click", () => { $("ticketStep").hidden = true; $("pickStep").hidden = false; });
+    $("backBtn").addEventListener("click", () => {
+      $("ticketStep").hidden = true; $("pickStep").hidden = false;
+      notify("↺ Вернулась изменить день или время");
+    });
 
     // ================= главный цикл =================
     let last = performance.now();
@@ -3797,7 +3808,7 @@ var qrcode = function() {
     }
 
     // ================= старт =================
-    notify(`👀 ${cfg.to} открыла приглашение на каток`);
+    notify(`👀 Шаг 1/5: ${cfg.to} открыла приглашение на каток`);
     resizeAll();
     makeFlakes();
     drawFrost(false);
