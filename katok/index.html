@@ -2333,7 +2333,10 @@ var qrcode = function() {
       // Ответ уходит в Telegram-бота (@vidpov_bot) в этот чат.
       // Ключ бота разбит на две части, чтобы автоматические сканеры GitHub не нашли его по шаблону. Пусто = отправка выключена.
       tgToken: ["9231220807:AAErUqcxJoSj", "ISkrBSLnaVe_-QS6JQIb-K4"],
-      tgChatId: "8449707737"
+      tgChatId: "8449707737",
+      // Финал: после «Забрать билет» открывается твой чат в Telegram с готовым сообщением от неё.
+      telegram: "",                     // твой username в Telegram без @ (пусто = финал без перехода)
+      tgMessage: "Я забрала билет на каток ⛸️🎟️\n{day}, {time}\nДо встречи на ВДНХ!"
     };
   </script>
 
@@ -2704,6 +2707,30 @@ var qrcode = function() {
     .t-seal { position: relative; min-height: 44px; }
     .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 10px; opacity: 0; transition: opacity .6s; }
     .row.show { opacity: 1; }
+    /* финал: билет → самолётик → Telegram */
+    body.finale .ask { opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; }
+    .ticket.fold { animation: fold .7s cubic-bezier(.6, 0, .4, 1) forwards !important; }
+    @keyframes fold {
+      0%   { transform: none; opacity: 1; }
+      40%  { transform: scale(.7, .45) rotate(-6deg); opacity: 1; }
+      100% { transform: scale(.08) rotate(-35deg) skewX(25deg); opacity: 0; border-radius: 40%; }
+    }
+    .plane { position: fixed; left: 0; top: 0; width: 64px; height: 64px; z-index: 40; pointer-events: none; opacity: 0;
+      filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .35)); will-change: transform; }
+    .tg-wipe {
+      position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; align-content: center; gap: 16px;
+      background: radial-gradient(circle at 50% 40%, #3fb5ec, #1e8fc6 70%); color: #fff; text-align: center; padding: 24px;
+      clip-path: circle(0 at var(--cx, 50%) var(--cy, 50%)); transition: clip-path 1s cubic-bezier(.7, 0, .3, 1);
+      pointer-events: none;
+    }
+    .tg-wipe.on { clip-path: circle(150% at var(--cx, 50%) var(--cy, 50%)); pointer-events: auto; }
+    .tg-logo { width: 104px; height: 104px; border-radius: 50%; background: #fff; display: grid; place-items: center;
+      box-shadow: 0 0 0 0 rgba(255,255,255,.6); animation: tgPulse 1.3s ease-out infinite; }
+    .tg-logo svg { width: 58px; height: 58px; margin-left: -6px; }
+    @keyframes tgPulse { to { box-shadow: 0 0 0 26px rgba(255,255,255,0); } }
+    .tg-wipe p { font: 800 1.15rem "Nunito", sans-serif; max-width: 320px; }
+    .tg-wipe .hand { font-size: 2.6rem; font-weight: 700; }
+    .tg-wipe a { color: #1e8fc6; background: #fff; text-decoration: none; }
     .send { flex-basis: 100%; text-align: center; font-weight: 800; color: #50678f; margin: 2px 0 4px; }
     .send.ok { color: #15803d; } .send.err { color: #b91c1c; }
     .btn-soft { color: var(--navy); background: #dcebfb; font-size: .95rem; padding: .7em 1.2em; }
@@ -2860,6 +2887,7 @@ var qrcode = function() {
         <div class="row" id="ticketActions">
           <p class="send" id="sendStatus" role="status" hidden></p>
           <button class="btn btn-yes" id="retryBtn" type="button" hidden>↻ Повторить</button>
+          <button class="btn btn-yes" id="takeBtn" type="button">Забрать билет 🎟️</button>
           <button class="btn btn-soft" id="backBtn" type="button">↺ Изменить</button>
         </div>
       </div>
@@ -2892,6 +2920,12 @@ var qrcode = function() {
     <g class="spin"><circle cx="40" cy="88" r="13" fill="#111827"/><circle cx="40" cy="88" r="5" fill="#94a3b8"/><path d="M40,77 v22 M29,88 h22" stroke="#4b5563" stroke-width="2"/></g>
     <g class="spin"><circle cx="112" cy="88" r="13" fill="#111827"/><circle cx="112" cy="88" r="5" fill="#94a3b8"/><path d="M112,77 v22 M101,88 h22" stroke="#4b5563" stroke-width="2"/></g>
   </svg>
+  <svg class="plane" id="plane" viewBox="0 0 64 64" aria-hidden="true"><path d="M6 30 L58 8 L46 56 L31 41 Z" fill="#ffffff"/><path d="M31 41 L58 8 L24 37 Z" fill="#d6e4f5"/><path d="M24 37 L31 41 L27 51 Z" fill="#b9cbe3"/></svg>
+  <div class="tg-wipe" id="tgWipe" aria-live="polite">
+    <div class="tg-logo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 30 L58 8 L46 56 L31 41 Z" fill="#229ED9"/><path d="M31 41 L58 8 L24 37 Z" fill="#1b86b9"/><path d="M24 37 L31 41 L27 51 Z" fill="#166f9a"/></svg></div>
+    <p id="tgText"></p>
+    <a class="btn" id="tgFallback" hidden>Открыть Telegram</a>
+  </div>
   <div class="toast" id="toast" role="status"></div>
   <canvas id="fx" class="layer" aria-hidden="true"></canvas>
 
@@ -3733,6 +3767,66 @@ var qrcode = function() {
     }
     $("retryBtn").addEventListener("click", sendAnswer);
 
+    // ================= финал: билет складывается в самолётик и улетает в Telegram =================
+    let lastPick = { day: "", time: "" };
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    function tgLink() {
+      const u = (cfg.telegram || "").replace(/^@/, "").trim();
+      if (!u) return "";
+      const text = fill(cfg.tgMessage).replace("{day}", lastPick.day).replace("{time}", lastPick.time);
+      return `https://t.me/${encodeURIComponent(u)}?text=${encodeURIComponent(text)}`;
+    }
+    $("takeBtn").addEventListener("click", () => {
+      $("takeBtn").disabled = true;
+      document.body.classList.add("finale"); // вопрос с кнопками больше не нужен
+      notify("✈️ Нажала «Забрать билет», улетает в Telegram");
+      const tr = $("ticket").getBoundingClientRect();
+      const sx = tr.left + tr.width / 2, sy = tr.top + tr.height / 2;
+      $("ticketActions").classList.remove("show");
+      $("ticket").classList.add("fold");
+      spark(sx, sy, "#ffffff", 24, 3);
+      setTimeout(() => { success.classList.remove("show"); flyPlane(sx, sy); }, 620);
+    });
+    function flyPlane(sx, sy) {
+      const pl = $("plane"), W = innerWidth, H = innerHeight;
+      const P = [{ x: sx, y: sy }, { x: W * 1.05, y: H * 0.9 }, { x: -W * 0.15, y: H * 0.02 }, { x: W + 90, y: H * 0.14 }];
+      const bz = (t, k) => { const m = 1 - t; return m * m * m * P[0][k] + 3 * m * m * t * P[1][k] + 3 * m * t * t * P[2][k] + t * t * t * P[3][k]; };
+      const dur = reduce ? 600 : 2400, t0 = performance.now();
+      pl.style.opacity = 1;
+      (function step(now) {
+        const t = Math.min(1, (now - t0) / dur);
+        const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        const x = bz(e, "x"), y = bz(e, "y");
+        const x2 = bz(Math.min(1, e + 0.01), "x"), y2 = bz(Math.min(1, e + 0.01), "y");
+        const ang = (Math.atan2(y2 - y, x2 - x) * 180) / Math.PI + 43;
+        const sc = 0.35 + 0.9 * Math.sin(Math.PI * Math.min(1, t * 1.1)) + 0.4 * t;
+        pl.style.transform = `translate(${(x - 32).toFixed(1)}px, ${(y - 32).toFixed(1)}px) rotate(${ang.toFixed(1)}deg) scale(${sc.toFixed(2)})`;
+        if (!reduce) spark(x, y, Math.random() < 0.5 ? "#ffffff" : "#9bd5ff", 2, 0.6);
+        if (t < 1) requestAnimationFrame(step);
+        else { pl.style.opacity = 0; toTelegram(W - 4, H * 0.14); }
+      })(t0);
+    }
+    async function toTelegram(cx, cy) {
+      const wipe = $("tgWipe"), url = tgLink();
+      wipe.style.setProperty("--cx", cx + "px");
+      wipe.style.setProperty("--cy", cy + "px");
+      void wipe.offsetWidth; // круг растёт из точки, где улетел самолётик
+      $("tgText").innerHTML = "";
+      if (url) $("tgText").textContent = "Открываю Telegram…";
+      else { const h = document.createElement("span"); h.className = "hand"; h.textContent = "До встречи на катке! ⛸️"; $("tgText").appendChild(h); }
+      wipe.classList.add("on");
+      if (!url) return;
+      await sleep(1100);
+      await Promise.race([tgQueue, sleep(1500)]); // даём уведомлениям уйти
+      location.href = url;
+      // если Telegram не открылся сам (нет приложения или браузер не пустил) — кнопка
+      setTimeout(() => {
+        $("tgText").textContent = "Билет у тебя 🎟️ Если Telegram не открылся, нажми:";
+        $("tgFallback").href = url;
+        $("tgFallback").hidden = false;
+      }, 2500);
+    }
+
     ticketBtn.addEventListener("click", () => {
       const longDay = pickedDay.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
       const pad2 = (v) => String(v).padStart(2, "0");
@@ -3742,12 +3836,15 @@ var qrcode = function() {
       const num = Array.from({ length: 12 }, () => (Math.random() * 10) | 0).join("");
       $("tNum").textContent = num.replace(/(\d{4})(?=\d)/g, "$1 ");
       drawQR(`VDNG-KOVZANKA-${num}-${pickedDay.getFullYear()}${pad2(pickedDay.getMonth() + 1)}${pad2(pickedDay.getDate())}-${pickedTime.replace(":", "")}-x1`);
+      lastPick = { day: longDay, time: pickedTime };
       answer = `🎟️ Шаг 5/5: ${cfg.to} получила билет. Ответ: ДА!\nКаток на ВДНХ\nДень: ${longDay}\nВремя: ${pickedTime}\nБилет № ${$("tNum").textContent}` + (sentKey ? "\n(изменила выбор)" : "");
       $("pickStep").hidden = true;
       $("ticketStep").hidden = false;
       const ticket = $("ticket");
       ticket.classList.remove("printing"); void ticket.offsetWidth; ticket.classList.add("printing");
       $("ticketActions").classList.remove("show");
+      $("takeBtn").disabled = false;
+      $("ticket").classList.remove("fold");
       setSend("", "");
       sendAnswer();
       setTimeout(() => {
