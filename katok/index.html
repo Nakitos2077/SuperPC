@@ -2329,7 +2329,6 @@ var qrcode = function() {
       noGone: "Лёд как новенький. «Нет» больше нет 😌",
       yayTitle: "Урааа!",
       times: ["12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00", "21:00", "22:00"],
-      ticketPrice: 500,                 // цена за человека, грн
       telegram: ""                      // твой username в Telegram без @, тогда появится кнопка «Написать мне»
     };
   </script>
@@ -2831,9 +2830,8 @@ var qrcode = function() {
                   <div><small>Дата</small><b id="tDay"></b></div>
                   <div><small>Час</small><b id="tTime"></b></div>
                   <div><small>Гість</small><b id="tName"></b></div>
-                  <div><small>Кількість</small><b>2 особи</b></div>
+                  <div><small>Кількість</small><b>1 особа</b></div>
                   <div><small>Тариф</small><b>Дорослий</b></div>
-                  <div><small>Сума</small><b id="tSum"></b></div>
                 </div>
                 <div class="t-place">📍 ВДНГ, просп. Академіка Глушкова, 1 · ковзанка просто неба</div>
               </div>
@@ -3645,8 +3643,7 @@ var qrcode = function() {
     }
 
     // билет
-    $("tName").textContent = cfg.from ? `${cfg.to}, ${cfg.from}` : cfg.to;
-    $("tSum").textContent = `${(cfg.ticketPrice * 2).toLocaleString("uk-UA")} грн`;
+    $("tName").textContent = cfg.to; // билет её, гость один
     $("stamp").innerHTML = "";
     $("stamp").append(cfg.to, document.createElement("br"), "сказала да!");
 
@@ -3680,7 +3677,7 @@ var qrcode = function() {
       $("tTime").textContent = pickedTime;
       const num = Array.from({ length: 12 }, () => (Math.random() * 10) | 0).join("");
       $("tNum").textContent = num.replace(/(\d{4})(?=\d)/g, "$1 ");
-      drawQR(`VDNG-KOVZANKA-${num}-${pickedDay.getFullYear()}${pad2(pickedDay.getMonth() + 1)}${pad2(pickedDay.getDate())}-${pickedTime.replace(":", "")}-x2`);
+      drawQR(`VDNG-KOVZANKA-${num}-${pickedDay.getFullYear()}${pad2(pickedDay.getMonth() + 1)}${pad2(pickedDay.getDate())}-${pickedTime.replace(":", "")}-x1`);
       answer = `${cfg.to} едет на каток! ⛸️ ${longDay}, ${pickedTime}`;
       $("pickStep").hidden = true;
       $("ticketStep").hidden = false;
