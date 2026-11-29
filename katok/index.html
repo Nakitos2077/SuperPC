@@ -2335,7 +2335,7 @@ var qrcode = function() {
       tgToken: ["9231220807:AAErUqcxJoSj", "ISkrBSLnaVe_-QS6JQIb-K4"],
       tgChatId: "8449707737",
       // Финал: после «Забрать билет» открывается твой чат в Telegram с готовым сообщением от неё.
-      telegram: "",                     // твой username в Telegram без @ (пусто = финал без перехода)
+      telegram: "Nikita_kitik",         // твой username в Telegram без @ (пусто = финал без перехода)
       tgMessage: "Я забрала билет на каток ⛸️🎟️\n{day}, {time}\nДо встречи на ВДНХ!"
     };
   </script>
@@ -2720,7 +2720,7 @@ var qrcode = function() {
     .tg-wipe {
       position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; align-content: center; gap: 16px;
       background: radial-gradient(circle at 50% 40%, #3fb5ec, #1e8fc6 70%); color: #fff; text-align: center; padding: 24px;
-      clip-path: circle(0 at var(--cx, 50%) var(--cy, 50%)); transition: clip-path 1s cubic-bezier(.7, 0, .3, 1);
+      clip-path: circle(0 at var(--cx, 50%) var(--cy, 50%)); transition: clip-path .7s cubic-bezier(.7, 0, .3, 1);
       pointer-events: none;
     }
     .tg-wipe.on { clip-path: circle(150% at var(--cx, 50%) var(--cy, 50%)); pointer-events: auto; }
@@ -3785,13 +3785,13 @@ var qrcode = function() {
       $("ticketActions").classList.remove("show");
       $("ticket").classList.add("fold");
       spark(sx, sy, "#ffffff", 24, 3);
-      setTimeout(() => { success.classList.remove("show"); flyPlane(sx, sy); }, 620);
+      setTimeout(() => { success.classList.remove("show"); flyPlane(sx, sy); }, 520);
     });
     function flyPlane(sx, sy) {
       const pl = $("plane"), W = innerWidth, H = innerHeight;
       const P = [{ x: sx, y: sy }, { x: W * 1.05, y: H * 0.9 }, { x: -W * 0.15, y: H * 0.02 }, { x: W + 90, y: H * 0.14 }];
       const bz = (t, k) => { const m = 1 - t; return m * m * m * P[0][k] + 3 * m * m * t * P[1][k] + 3 * m * t * t * P[2][k] + t * t * t * P[3][k]; };
-      const dur = reduce ? 600 : 2400, t0 = performance.now();
+      const dur = reduce ? 500 : 1500, t0 = performance.now();
       pl.style.opacity = 1;
       (function step(now) {
         const t = Math.min(1, (now - t0) / dur);
@@ -3816,9 +3816,13 @@ var qrcode = function() {
       else { const h = document.createElement("span"); h.className = "hand"; h.textContent = "До встречи на катке! ⛸️"; $("tgText").appendChild(h); }
       wipe.classList.add("on");
       if (!url) return;
-      await sleep(1100);
-      await Promise.race([tgQueue, sleep(1500)]); // даём уведомлениям уйти
+      await sleep(550);
+      await Promise.race([tgQueue, sleep(700)]); // даём уведомлениям уйти
       location.href = url;
+      // если страница всё ещё на экране — открываем приложение напрямую
+      setTimeout(() => {
+        if (document.visibilityState === "visible") location.href = url.replace(/^https:\/\/t\.me\/([^?]+)\?/, "tg://resolve?domain=$1&");
+      }, 1200);
       // если Telegram не открылся сам (нет приложения или браузер не пустил) — кнопка
       setTimeout(() => {
         $("tgText").textContent = "Билет у тебя 🎟️ Если Telegram не открылся, нажми:";
