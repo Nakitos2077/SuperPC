@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b22" />
+  <meta name="robots" content="noindex" />
+  <title>Тебе подарок от Святого Николая 🎁</title>
+  <meta property="og:title" content="Тебе подарок от Святого Николая 🎁" />
+  <meta property="og:description" content="Говорят, он уже побывал здесь и кое-что оставил под подушкой…" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Marck+Script&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet" />
+
+  <script>
+    /* ============================================================
+       ВСЁ, ЧТО МОЖНО ПОМЕНЯТЬ, ЗДЕСЬ.
+       Имена можно передать и в ссылке: index.html?to=Лена&from=Никита
+       ============================================================ */
+    const CONFIG = {
+      to: "",                           // кому (имя в именительном: «Лена»)
+      from: "",                         // от кого (появится в подписи письма); можно оставить пустым
+      date: "19 декабря",
+
+      // 1. Ночь и подушка
+      nightTitle: "Ночь Святого Николая",
+      nightText: "Говорят, этой ночью он тихо приходит в дом и прячет подарок под подушку…",
+      nightHint: "Загляни под подушку",
+
+      // 2. Коробка
+      giftKicker: "Святой Николай уже был здесь",
+      giftTitle: "{to}, это тебе!",     // без имени будет «Это тебе!»
+      giftText: "",
+      giftHint: "Нажми на бантик",
+      tag: "{to}",                      // бирка на коробке; без имени будет «Для тебя»
+
+      // 3. Билет и письмо
+      revealKicker: "✦ от Святого Николая ✦",
+      revealTitle: "Приглашение!",
+      revealText: "Билет на представление — твой",
+      letter: "Я заглянул в свою книгу добрых дел и нашёл там твоё имя на самой первой странице. Поэтому этой ночью под подушкой не конфеты и не мандаринки, а приглашение на представление. Отказы не принимаются 😉",
+      sign: "Твой Святой Николай",
+      signFrom: "и немножко {from}",    // вторая строчка подписи, если задано from
+
+      // Файл билета лежит в этой же папке.
+      ticket: {
+        file: "",                       // что скачивается: "ticket.pdf", "ticket.jpg"…  (пусто = кнопок нет)
+        preview: "",                    // картинка, которую показываем; пусто = сам file, если это картинка
+        downloadName: "Билет на представление"
+      },
+      // Пока файла нет, рисуется билет из этих строк.
+      event: { title: "Представление", date: "", time: "", place: "", seat: "" },
+
+      // Уведомления в Telegram-бота о каждом шаге (как на катке). Пусто = выключено.
+      tgToken: ["", ""],
+      tgChatId: ""
+    };
+  </script>
+
+  <style>
+    :root {
+      --gold: #f4c46a;
+      --gold-2: #ffe3a3;
+      --gold-3: #c48a2c;
+      --ink: #f4f2ff;
+      --muted: #c7cdf0;
+      --gw: min(56vw, 250px);           /* ширина коробки */
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: #070b22;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 8px; }
+
+    /* ---------- небо ---------- */
+    .sky {
+      position: fixed; inset: 0; overflow: hidden;
+      background:
+        radial-gradient(90% 55% at 50% 108%, rgba(255, 190, 110, .14), transparent 62%),
+        radial-gradient(130% 90% at 72% -12%, #263a86 0%, #121d50 42%, #070b22 86%);
+    }
+    .haze {
+      position: absolute; inset: -20%;
+      background: linear-gradient(122deg, transparent 36%, rgba(170, 182, 255, .08) 45%, rgba(255, 222, 180, .05) 51%, transparent 61%);
+      filter: blur(24px);
+    }
+    .stars { position: absolute; inset: 0 0 32% 0; }
+    .stars b {
+      position: absolute; border-radius: 50%; background: #fff;
+      animation: tw 3.4s ease-in-out infinite;
+    }
+    .stars b.big { box-shadow: 0 0 6px 1px rgba(255, 255, 255, .7); }
+    @keyframes tw { 50% { opacity: .15; transform: scale(.55); } }
+    .moon {
+      position: absolute; left: 7vw; top: calc(env(safe-area-inset-top) + 2vh);
+      width: 46px; height: 46px; border-radius: 50%;
+      box-shadow: inset 13px -8px 0 0 #fff0c4;
+      filter: drop-shadow(0 0 14px rgba(255, 236, 190, .6));
+      transform: rotate(-18deg);
+    }
+    @media (min-width: 700px) { .moon { width: 62px; height: 62px; box-shadow: inset 17px -10px 0 0 #fff0c4; left: 12vw; } }
+
+    #snow, #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #snow { z-index: 1; }
+    #fx { z-index: 20; }
+
+    /* ---------- заголовок ---------- */
+    .head {
+      position: fixed; z-index: 7; left: 0; right: 0;
+      top: calc(env(safe-area-inset-top) + 9vh);
+      top: calc(env(safe-area-inset-top) + 9svh);
+      text-align: center; padding: 0 24px;
+      transition: opacity .45s ease, transform .45s ease;
+      pointer-events: none;
+    }
+    .head.fade { opacity: 0; transform: translateY(-8px); }
+    .head.gone { opacity: 0; transform: translateY(-40px); transition-duration: .8s; }
+    .kicker {
+      font-weight: 800; font-size: 12px; letter-spacing: .22em; text-transform: uppercase;
+      color: var(--gold);
+    }
+    .title, .rv-title {
+      font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600;
+      line-height: 1;
+      background: linear-gradient(180deg, #fffaf0 10%, #ffe3a3 55%, #dfa247 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      filter: drop-shadow(0 4px 22px rgba(255, 200, 110, .25));
+    }
+    .title { font-size: clamp(40px, 10.5vw, 66px); margin: 14px 0 12px; }
+    .sub { font-size: clamp(15px, 4.1vw, 18px); line-height: 1.5; color: var(--muted); max-width: 24em; margin: 0 auto; }
+    .sub:empty { display: none; }
+
+    /* ---------- кровать ---------- */
+    .bed {
+      position: fixed; z-index: 3; left: 0; right: 0; bottom: 0;
+      height: 44vh; height: 44svh;
+      transition: transform 1.3s cubic-bezier(.6, 0, .25, 1);
+    }
+    body.s-gift .bed { transform: translateY(80%); }
+    body.s-reveal .bed { transform: translateY(105%); }
+    .sheet {
+      position: absolute; left: -20%; right: -20%; top: 0; bottom: 0;
+      border-radius: 50% 50% 0 0 / 90px 90px 0 0;
+      background: radial-gradient(60% 80% at 50% 22%, #7e8bcb, #56619f 55%, #343d78);
+      box-shadow: 0 -18px 60px rgba(140, 160, 255, .16), inset 0 3px 0 rgba(200, 210, 255, .35);
+    }
+    .quilt {
+      position: absolute; z-index: 4; left: -8%; right: -8%; top: 46%; bottom: 0;
+      border-radius: 50% 50% 0 0 / 46px 46px 0 0;
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M0 28 L28 0 L56 28 L28 56Z' fill='none' stroke='%23ffffff' stroke-opacity='.11' stroke-width='1.2' stroke-dasharray='3 4'/%3E%3Cpath d='M28 21.5 L29.6 26.4 L34.5 28 L29.6 29.6 L28 34.5 L26.4 29.6 L21.5 28 L26.4 26.4Z' fill='%23f4c46a' fill-opacity='.75'/%3E%3C/svg%3E") center 14px / 56px 56px,
+        linear-gradient(180deg, #2c3d95, #1a2466 55%, #0f1641);
+      box-shadow: inset 0 20px 0 #edf0fb, inset 0 27px 10px rgba(10, 15, 50, .45), 0 -10px 30px rgba(0, 0, 0, .25);
+    }
+    .bed-hint { position: absolute; z-index: 5; left: 0; right: 0; bottom: calc(100% + 14px); display: flex; justify-content: center; pointer-events: none; }
+
+    .pillow-wrap {
+      position: absolute; z-index: 3; left: 50%; top: 2%;
+      width: min(72vw, 330px);
+      transform: translateX(-50%);
+      touch-action: none; cursor: grab;
+    }
+    .pillow-wrap:active { cursor: grabbing; }
+    .pillow {
+      position: relative; z-index: 2; display: block; width: 100%; height: auto;
+      filter: drop-shadow(0 14px 12px rgba(12, 18, 60, .38));
+      transform-origin: 50% 85%;
+    }
+    .pillow-wrap .under {
+      position: absolute; z-index: 1; left: -22%; right: -22%; top: 12%; bottom: -16%;
+      border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(255, 228, 150, 1), rgba(255, 182, 80, .62) 50%, rgba(255, 160, 60, .18) 75%, transparent);
+      filter: blur(10px);
+      opacity: 0; transition: opacity 1.2s ease;
+    }
+    .pillow-wrap.glow .under { opacity: 1; animation: breathe 2.2s ease-in-out infinite; }
+    @keyframes breathe { 50% { transform: scale(1.07); } }
+    .pillow-wrap .tail {
+      position: absolute; z-index: 1; width: 26%; left: 80%; top: 50%;
+      transform: rotate(10deg); transition: opacity .4s;
+      overflow: visible;
+    }
+    .pillow-wrap.bump .pillow { animation: bump .7s ease; }
+    @keyframes bump {
+      30% { transform: translateY(-9px) scale(1.02, .98); }
+      60% { transform: translateY(2px) scale(.99, 1.01); }
+    }
+    .pillow-wrap.away .pillow { animation: pillowAway 1.05s cubic-bezier(.45, 0, .3, 1) forwards; }
+    .pillow-wrap.away .under, .pillow-wrap.away .tail { opacity: 0; transition-duration: .5s; }
+    @keyframes pillowAway {
+      0% { transform: none; }
+      28% { transform: translateY(-22%) rotate(-5deg) scale(1.03, .97); }
+      100% { transform: translate(-120vw, -34vh) rotate(-38deg); }
+    }
+
+    /* ---------- подсказки ---------- */
+    .hint {
+      display: inline-flex; align-items: center; gap: 8px;
+      white-space: nowrap; font-weight: 800; font-size: 15px; color: #fff6dc;
+      padding: 10px 18px; border-radius: 999px;
+      background: rgba(255, 214, 130, .14);
+      border: 1px solid rgba(255, 214, 130, .38);
+      -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+      box-shadow: 0 0 30px rgba(255, 200, 110, .15);
+      opacity: 0; transform: translateY(6px);
+      transition: opacity .6s ease, transform .6s ease;
+      pointer-events: none;
+    }
+    .hint.on { opacity: 1; transform: none; }
+    .hint .fing { display: inline-block; animation: poke 1.3s ease-in-out infinite; }
+    @keyframes poke { 50% { transform: translateY(-5px); } }
+
+    /* ---------- коробка ---------- */
+    .gift-layer {
+      position: fixed; inset: 0; z-index: 6;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding-top: 15vh; padding-top: 15svh;
+      pointer-events: none;
+    }
+    .gift {
+      position: relative; display: block;
+      width: var(--gw); height: var(--gw);
+      opacity: 0;
+      transform: translate(var(--gx, 0px), var(--gy, 0px)) scale(.42);
+      transition: transform 1.15s cubic-bezier(.34, 1.3, .5, 1), opacity .5s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body.s-lift .gift { opacity: 1; }
+    body.s-gift .gift { transform: none; }
+    .gift.ready { pointer-events: auto; }
+    .gift.idle { animation: gfloat 3.4s ease-in-out infinite; }
+    @keyframes gfloat {
+      0%, 100% { transform: translateY(0); }
+      35% { transform: translateY(-8px); }
+      66% { transform: translateY(0) rotate(0); }
+      72% { transform: rotate(-3deg); }
+      78% { transform: rotate(3deg); }
+      84% { transform: rotate(-2deg); }
+      90% { transform: rotate(0); }
+    }
+    .gift.shake { animation: gshake .45s ease; }
+    @keyframes gshake {
+      20% { transform: rotate(-4deg) translateY(-2px); }
+      40% { transform: rotate(4deg); }
+      60% { transform: rotate(-3deg) translateY(-3px); }
+      80% { transform: rotate(2deg); }
+    }
+    body.s-gift .gift.away {
+      transform: translateY(48vh) scale(.7); opacity: 0;
+      transition: transform 1s cubic-bezier(.5, 0, .75, 0), opacity .7s ease .25s;
+    }
+
+    .g-glow {
+      position: absolute; z-index: 0; left: -34%; right: -34%; top: -30%; bottom: -30%;
+      border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(255, 205, 120, .42), rgba(255, 170, 80, .1) 60%, transparent);
+      animation: breathe 2.6s ease-in-out infinite;
+    }
+    .g-rays {
+      position: absolute; z-index: 0; left: 50%; top: 22%; width: 330%; aspect-ratio: 1;
+      transform: translate(-50%, -50%) scale(0);
+      transition: transform 1.3s cubic-bezier(.2, .9, .3, 1);
+      pointer-events: none;
+    }
+    .g-rays i {
+      position: absolute; inset: 0; border-radius: 50%;
+      background: repeating-conic-gradient(rgba(255, 226, 160, .3) 0 5deg, transparent 5deg 15deg);
+      -webkit-mask: radial-gradient(closest-side, #000 6%, transparent 72%);
+      mask: radial-gradient(closest-side, #000 6%, transparent 72%);
+      animation: spin 20s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(1turn); } }
+    .gift.lidoff .g-rays { transform: translate(-50%, -50%) scale(1); }
+
+    .g-back {
+      position: absolute; z-index: 1; left: 2.5%; right: 2.5%; top: 16%; height: 10%;
+      border-radius: 8px 8px 0 0;
+      background: linear-gradient(#330510, #6c0f24);
+      box-shadow: inset 0 3px 0 #d4405e;
+    }
+    .g-beam {
+      position: absolute; z-index: 1; left: 4%; right: 4%; bottom: 74%; height: 150%;
+      background: linear-gradient(to top, rgba(255, 240, 190, .95), rgba(255, 214, 130, .35) 35%, transparent 80%);
+      clip-path: polygon(10% 100%, 90% 100%, 100% 0, 0 0);
+      filter: blur(5px);
+      opacity: 0; transform-origin: 50% 100%; transform: scaleY(.15);
+      transition: opacity .5s ease, transform 1s cubic-bezier(.2, .9, .3, 1);
+    }
+    .gift.lidoff .g-beam { opacity: 1; transform: none; }
+    .g-clip { position: absolute; z-index: 2; left: 4%; right: 4%; top: -400%; bottom: 5%; overflow: hidden; pointer-events: none; }
+    .g-body {
+      position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 76%;
+      border-radius: 5px 5px 10px 10px;
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='38'%3E%3Cpath d='M10 4 L11.3 8.7 L16 10 L11.3 11.3 L10 16 L8.7 11.3 L4 10 L8.7 8.7Z' fill='%23f6cf7a' fill-opacity='.55'/%3E%3Ccircle cx='28' cy='28' r='1.6' fill='%23f6cf7a' fill-opacity='.55'/%3E%3Ccircle cx='29' cy='8' r='1' fill='%23ffffff' fill-opacity='.35'/%3E%3Ccircle cx='8' cy='29' r='1' fill='%23ffffff' fill-opacity='.3'/%3E%3C/svg%3E") 0 0 / 38px 38px,
+        linear-gradient(90deg, rgba(0, 0, 0, .24), transparent 16%, transparent 84%, rgba(0, 0, 0, .3)),
+        linear-gradient(180deg, #c92947, #8b1430);
+      box-shadow: inset 0 -14px 22px rgba(40, 0, 10, .35), 0 26px 40px rgba(0, 0, 0, .45);
+    }
+    .g-lid {
+      position: absolute; z-index: 5; left: -5%; right: -5%; top: 3%; height: 22%;
+      border-radius: 7px;
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='38'%3E%3Cpath d='M10 4 L11.3 8.7 L16 10 L11.3 11.3 L10 16 L8.7 11.3 L4 10 L8.7 8.7Z' fill='%23f6cf7a' fill-opacity='.55'/%3E%3Ccircle cx='28' cy='28' r='1.6' fill='%23f6cf7a' fill-opacity='.55'/%3E%3C/svg%3E") 7px 3px / 38px 38px,
+        linear-gradient(90deg, rgba(0, 0, 0, .2), transparent 14%, transparent 86%, rgba(0, 0, 0, .24)),
+        linear-gradient(180deg, #df405f, #a81d3b);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, .25), 0 8px 10px rgba(40, 0, 10, .35);
+    }
+    .rib {
+      position: absolute; left: 50%; top: 0; bottom: 0; width: 15%; margin-left: -7.5%;
+      background: linear-gradient(90deg, #b8812a, #ffe39c 35%, #f4c46a 55%, #b17a24);
+      transform-origin: 50% 100%;
+      transition: transform .45s ease-in;
+    }
+    .g-body .rib { transition-delay: .18s; }
+    .gift.untie .rib { transform: scaleY(0); }
+    .gift.lidoff .g-lid { animation: lidfly .95s cubic-bezier(.3, .6, .4, 1) forwards; }
+    @keyframes lidfly {
+      0% { transform: none; }
+      22% { transform: translateY(-45%) rotate(-4deg); }
+      100% { transform: translate(-135%, -280%) rotate(-55deg); opacity: 0; }
+    }
+
+    .g-bow {
+      position: absolute; z-index: 6; left: 18%; top: -25.5%; width: 64%;
+      overflow: visible; pointer-events: none;
+    }
+    .g-bow g, .g-bow ellipse {
+      transform-box: fill-box;
+      transition: transform .6s cubic-bezier(.5, -.4, .6, 1), opacity .5s ease .1s;
+    }
+    .g-bow .loop-l { transform-origin: 100% 92%; }
+    .g-bow .loop-r { transform-origin: 0% 92%; }
+    .g-bow .knot { transform-origin: 50% 50%; }
+    .gift.untie .loop-l { transform: translate(-28px, 34px) rotate(-75deg) scale(.4); opacity: 0; }
+    .gift.untie .loop-r { transform: translate(28px, 34px) rotate(75deg) scale(.4); opacity: 0; }
+    .gift.untie .knot { transform: scale(0); opacity: 0; }
+    .gift.untie .tails { transform: translateY(26px); opacity: 0; }
+
+    .g-tag-w {
+      position: absolute; z-index: 7; right: -15%; top: -9%;
+      transform: rotate(13deg); transform-origin: 8% 50%;
+      filter: drop-shadow(0 5px 6px rgba(0, 0, 0, .35));
+      transition: transform .7s cubic-bezier(.5, -.3, .7, 1), opacity .5s ease .15s;
+    }
+    .g-tag-w::before {
+      content: ""; position: absolute; left: 6px; bottom: 50%; width: 2px; height: 34px;
+      background: linear-gradient(#d9b66e, #a9843f);
+      transform: rotate(-58deg); transform-origin: 50% 100%;
+    }
+    .gift.idle .g-tag-w { animation: swing 3.4s ease-in-out infinite; }
+    @keyframes swing { 50% { transform: rotate(7deg); } }
+    .gift.untie .g-tag-w { animation: none; transform: translate(30px, 130px) rotate(70deg); opacity: 0; }
+    .g-tag {
+      display: block;
+      padding: 6px 13px 7px 22px;
+      font-family: "Marck Script", cursive; font-size: clamp(16px, 4.4vw, 20px); line-height: 1.1;
+      color: #7c1630; white-space: nowrap;
+      background:
+        radial-gradient(circle at 11px 50%, #7d1a33 0 2.6px, transparent 3.4px),
+        linear-gradient(#fffaee, #f0e0bf);
+      clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
+    }
+
+    .gift-hint { margin-top: 38px; }
+
+    /* ---------- билет ---------- */
+    #ticket { display: block; width: fit-content; line-height: 0; }
+    #ticket img, #ticket svg { display: block; border-radius: 10px; }
+    #ticket img { box-shadow: 0 14px 34px rgba(0, 0, 0, .4), 0 0 0 1px rgba(255, 255, 255, .08); }
+    #ticket svg { filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .4)); overflow: visible; }
+    .g-clip #ticket { position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; }
+    .g-clip #ticket img { max-width: calc(var(--gw) * .8); max-height: calc(var(--gw) * .92); }
+    .g-clip #ticket svg { width: calc(var(--gw) * .86); }
+    #ticket.rise { transform: translateY(var(--rise, 0px)); transition: transform 1s cubic-bezier(.2, .85, .3, 1); }
+    .shine { display: none; }
+
+    /* ---------- финал ---------- */
+    .reveal {
+      position: fixed; inset: 0; z-index: 8;
+      overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      pointer-events: none;
+    }
+    .reveal.on { pointer-events: auto; }
+    .rv {
+      min-height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: calc(env(safe-area-inset-top) + 64px) 18px calc(env(safe-area-inset-bottom) + 34px);
+      text-align: center;
+    }
+    .r-in { opacity: 0; transform: translateY(14px); transition: opacity .8s ease, transform .8s ease; }
+    .r-in.in { opacity: 1; transform: none; }
+    .rv-kicker { font-weight: 800; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); }
+    .rv-title { font-size: clamp(42px, 11vw, 68px); margin: 10px 0 6px; }
+    .rv-sub { font-size: clamp(15px, 4.2vw, 18px); color: var(--muted); }
+    .rv-sub:empty { display: none; }
+
+    .slot { position: relative; margin: 22px 0 26px; }
+    .slot::before {
+      content: ""; position: absolute; inset: -16% -12%;
+      background: radial-gradient(closest-side, rgba(255, 205, 120, .38), transparent);
+      filter: blur(10px);
+      opacity: 0; transition: opacity 1.2s ease;
+    }
+    .slot.lit::before { opacity: 1; }
+    .slot #ticket { position: relative; margin: 0 auto; cursor: zoom-in; }
+    .slot #ticket img { max-width: min(90vw, 560px); max-height: 58vh; max-height: 58svh; }
+    .slot #ticket svg { width: min(90vw, 540px); }
+    .slot #ticket .shine {
+      display: block; position: absolute; inset: 0; overflow: hidden; border-radius: 10px; pointer-events: none;
+    }
+    .slot #ticket .shine::after {
+      content: ""; position: absolute; top: -60%; bottom: -60%; left: -70%; width: 40%;
+      transform: rotate(18deg);
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent);
+      animation: sweep 5s ease-in-out 1.2s infinite;
+    }
+    @keyframes sweep { 0% { left: -70%; } 32%, 100% { left: 135%; } }
+    #ticket.bob { animation: bob 4.6s ease-in-out infinite; }
+    @keyframes bob { 50% { transform: translateY(-6px) rotate(-.4deg); } }
+
+    .letter { width: 100%; max-width: 460px; }
+    .paper {
+      position: relative;
+      padding: 22px 24px 20px;
+      color: #3b2331; text-align: left;
+      font-family: "Marck Script", cursive; font-size: clamp(20px, 5.3vw, 23px); line-height: 32px;
+      background:
+        repeating-linear-gradient(180deg, transparent 0 31px, rgba(150, 110, 70, .13) 31px 32px) 0 20px / 100% 32px,
+        linear-gradient(180deg, #fffaf0, #f5e8cd);
+      border-radius: 6px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, .38), inset 0 0 40px rgba(190, 150, 90, .18);
+      transform: rotate(-.8deg);
+    }
+    .paper .sign { margin-top: 0; text-align: right; color: #8a1a33; }
+    .paper .sign span { display: block; font-size: .85em; opacity: .85; }
+    .seal {
+      position: absolute; right: -12px; top: -16px; width: 50px; height: 50px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: radial-gradient(circle at 38% 32%, #e0475f, #a3172f 55%, #6c0a1c);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, .35), inset 0 0 0 4px rgba(0, 0, 0, .12);
+      transform: rotate(14deg);
+    }
+    .seal svg { width: 24px; height: 24px; }
+
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 26px; }
+    .actions[hidden] { display: none; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 14px 24px; border-radius: 999px;
+      font-weight: 800; font-size: 16px; text-decoration: none;
+      transition: transform .15s ease;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn.gold {
+      color: #3b2206;
+      background: linear-gradient(180deg, #ffe8ad, #f2bd5a 60%, #d99a36);
+      box-shadow: 0 10px 26px rgba(242, 189, 90, .35), inset 0 1px 0 rgba(255, 255, 255, .7);
+    }
+    .btn.ghost { color: #fff3d6; border: 1px solid rgba(255, 227, 163, .45); background: rgba(255, 227, 163, .08); }
+    .again {
+      margin-top: 20px; font-size: 14px; color: var(--muted);
+      text-decoration: underline; text-underline-offset: 3px;
+    }
+
+    /* ---------- билет на весь экран ---------- */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: center;
+      padding: calc(env(safe-area-inset-top) + 64px) 14px calc(env(safe-area-inset-bottom) + 20px);
+      background: rgba(4, 6, 20, .93);
+      cursor: zoom-out;
+    }
+    .lightbox[hidden] { display: none; }
+    .lightbox img { max-width: 100%; max-height: 100%; border-radius: 10px; }
+    .lightbox svg { width: 100%; max-width: 900px; height: auto; }
+    .lb-close {
+      position: absolute; top: calc(env(safe-area-inset-top) + 12px); right: 14px;
+      width: 44px; height: 44px; border-radius: 50%;
+      background: rgba(255, 255, 255, .12); font-size: 20px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important; transition-delay: 0s !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="sky" aria-hidden="true">
+    <div class="haze"></div>
+    <div class="stars" id="stars"></div>
+    <div class="moon"></div>
+  </div>
+  <canvas id="snow" aria-hidden="true"></canvas>
+
+  <header class="head" id="head">
+    <div class="kicker" id="kicker"></div>
+    <h1 class="title" id="title"></h1>
+    <p class="sub" id="sub"></p>
+  </header>
+
+  <!-- 1. кровать с подушкой -->
+  <div class="bed" id="bed">
+    <div class="bed-hint"><div class="hint" id="hintPillow"><span class="fing">👆</span><span id="hintPillowText"></span></div></div>
+    <div class="sheet"></div>
+    <button class="pillow-wrap" id="pillowWrap" type="button" aria-label="Поднять подушку">
+      <span class="under"></span>
+      <svg class="tail" viewBox="0 0 90 40" aria-hidden="true">
+        <defs>
+          <linearGradient id="tailG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffe7a6" /><stop offset=".5" stop-color="#f4c46a" /><stop offset="1" stop-color="#b9822a" />
+          </linearGradient>
+        </defs>
+        <path d="M2 18 C 18 6, 30 30, 48 18 S 74 8, 86 22" stroke="url(#tailG)" stroke-width="8" fill="none" stroke-linecap="round" />
+        <path d="M80 16 L 90 22 L 80 28" fill="#d9a347" />
+      </svg>
+      <svg class="pillow" id="pillow" viewBox="0 0 320 170" aria-hidden="true">
+        <defs>
+          <radialGradient id="pg" cx="40%" cy="28%" r="82%">
+            <stop offset="0" stop-color="#ffffff" />
+            <stop offset=".5" stop-color="#eff1fb" />
+            <stop offset="1" stop-color="#b4bbdc" />
+          </radialGradient>
+        </defs>
+        <path d="M26 26 C 18 10, 30 6, 46 12 C 120 2, 200 2, 274 12 C 290 6, 302 10, 294 26 C 306 70, 306 100, 294 144 C 302 160, 290 164, 274 158 C 200 168, 120 168, 46 158 C 30 164, 18 160, 26 144 C 14 100, 14 70, 26 26 Z" fill="url(#pg)" />
+        <path d="M40 30 C 120 20, 200 20, 280 30 C 290 70, 290 100, 280 140 C 200 150, 120 150, 40 140 C 30 100, 30 70, 40 30 Z" fill="none" stroke="#c7cce6" stroke-width="1.6" stroke-dasharray="4 5" />
+        <g stroke="#cfd3ea" stroke-width="2.2" fill="none" stroke-linecap="round">
+          <path d="M46 14 C 58 22, 64 30, 66 40" />
+          <path d="M274 14 C 262 22, 256 30, 254 40" />
+          <path d="M46 156 C 58 148, 64 140, 66 130" />
+          <path d="M274 156 C 262 148, 256 140, 254 130" />
+        </g>
+        <ellipse cx="128" cy="58" rx="70" ry="22" fill="#fff" opacity=".4" />
+        <path d="M160 70 L163.6 80.4 L174 84 L163.6 87.6 L160 98 L156.4 87.6 L146 84 L156.4 80.4 Z" fill="#f0bd5c" opacity=".9" />
+      </svg>
+    </button>
+    <div class="quilt"></div>
+  </div>
+
+  <!-- 2. коробка -->
+  <div class="gift-layer">
+    <button class="gift" id="gift" type="button" aria-label="Открыть подарок" disabled>
+      <span class="g-glow"></span>
+      <span class="g-rays"><i></i></span>
+      <span class="g-back"></span>
+      <span class="g-beam"></span>
+      <span class="g-clip" id="gclip">
+        <span id="ticket"><span class="shine"></span></span>
+      </span>
+      <span class="g-body"><i class="rib"></i></span>
+      <span class="g-lid"><i class="rib"></i></span>
+      <svg class="g-bow" viewBox="0 0 200 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="bowG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffecb4" /><stop offset=".45" stop-color="#f4c46a" /><stop offset="1" stop-color="#b9822a" />
+          </linearGradient>
+          <linearGradient id="bowD" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#e0a947" /><stop offset="1" stop-color="#94611a" />
+          </linearGradient>
+        </defs>
+        <g class="tails">
+          <path d="M95 96 C 86 106, 74 114, 58 124 L 72 126 L 74 140 C 86 122, 94 108, 99 99 Z" fill="url(#bowD)" />
+          <path d="M105 96 C 114 106, 126 114, 142 124 L 128 126 L 126 140 C 114 122, 106 108, 101 99 Z" fill="url(#bowD)" />
+        </g>
+        <g class="loop-l">
+          <path d="M100 92 C 78 50, 28 32, 16 58 C 6 82, 50 100, 100 92 Z" fill="url(#bowG)" />
+          <path d="M98 90 C 80 70, 52 60, 34 66" fill="none" stroke="#a8721f" stroke-width="3" stroke-linecap="round" opacity=".5" />
+        </g>
+        <g class="loop-r">
+          <path d="M100 92 C 122 50, 172 32, 184 58 C 194 82, 150 100, 100 92 Z" fill="url(#bowG)" />
+          <path d="M102 90 C 120 70, 148 60, 166 66" fill="none" stroke="#a8721f" stroke-width="3" stroke-linecap="round" opacity=".5" />
+        </g>
+        <ellipse class="knot" cx="100" cy="92" rx="15" ry="12" fill="url(#bowG)" stroke="#a8721f" stroke-width="1.5" />
+      </svg>
+      <span class="g-tag-w"><span class="g-tag" id="tag"></span></span>
+    </button>
+    <div class="hint gift-hint" id="hintGift"><span class="fing">👆</span><span id="hintGiftText"></span></div>
+  </div>
+
+  <!-- 3. билет и письмо -->
+  <section class="reveal" id="reveal" aria-live="polite">
+    <div class="rv">
+      <div class="rv-kicker r-in" id="rvKicker"></div>
+      <h2 class="rv-title r-in" id="rvTitle"></h2>
+      <p class="rv-sub r-in" id="rvSub"></p>
+      <div class="slot" id="slot"></div>
+      <div class="letter r-in">
+        <div class="paper">
+          <div class="seal" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 2 L14.2 9.8 L22 12 L14.2 14.2 L12 22 L9.8 14.2 L2 12 L9.8 9.8 Z" fill="#ffd98a" /></svg>
+          </div>
+          <p id="letterText"></p>
+          <p class="sign" id="sign"></p>
+        </div>
+      </div>
+      <div class="actions r-in" id="actions">
+        <a class="btn gold" id="dlBtn" download>⬇️ Скачать билет</a>
+        <a class="btn ghost" id="openBtn" target="_blank" rel="noopener">🎟️ Открыть</a>
+      </div>
+      <button class="again r-in" id="again" type="button">↺ Открыть подарок ещё раз</button>
+    </div>
+  </section>
+
+  <div class="lightbox" id="lightbox" hidden>
+    <button class="lb-close" type="button" aria-label="Закрыть">✕</button>
+  </div>
+
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <script>
+  (() => {
+    // Если браузер показал старую версию из кэша — тихо перезагружаемся на свежую.
+    // Меняй BUILD при каждом обновлении страницы.
+    const BUILD = "2026-12-08-nikolay-1";
+    const freshCheck = fetch(location.pathname + "?nocache=" + Date.now(), { cache: "no-store" })
+      .then((r) => r.text())
+      .then((t) => {
+        const m = t.match(/const BUILD = "([^"]+)"/);
+        if (m && m[1] !== BUILD) {
+          const u = new URL(location.href);
+          u.searchParams.set("v", m[1]);
+          location.replace(u.toString());
+          return false;
+        }
+        return true;
+      })
+      .catch(() => true);
+
+    const params = new URLSearchParams(location.search);
+    const cfg = { ...CONFIG };
+    if (params.get("to")) cfg.to = params.get("to").slice(0, 30);
+    if (params.get("from")) cfg.from = params.get("from").slice(0, 30);
+    const name = (cfg.to || "").trim();
+    const from = (cfg.from || "").trim();
+    const fill = (s, keepCase) => {
+      s = String(s || "")
+        .replace(/\{to\}(,\s*)?/g, name ? name + "$1" : "")
+        .replace(/\{from\}/g, from)
+        .trim();
+      return keepCase ? s : s.charAt(0).toUpperCase() + s.slice(1);
+    };
+    const $ = (id) => document.getElementById(id);
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const sleep = (ms) => new Promise((r) => setTimeout(r, reduce ? Math.min(ms, 60) : ms));
+    const body = document.body;
+
+    // ================= тексты =================
+    const head = $("head");
+    function setHead(k, t, s) {
+      $("kicker").textContent = k;
+      $("title").textContent = t;
+      $("sub").textContent = s;
+    }
+    async function swapHead(k, t, s) {
+      head.classList.add("fade");
+      await sleep(420);
+      setHead(k, t, s);
+      head.classList.remove("fade");
+    }
+    setHead(cfg.date || "", fill(cfg.nightTitle), fill(cfg.nightText));
+    $("hintPillowText").textContent = fill(cfg.nightHint);
+    $("hintGiftText").textContent = fill(cfg.giftHint) + " 🎀";
+    $("tag").textContent = fill(cfg.tag) || "Для тебя";
+    $("rvKicker").textContent = cfg.revealKicker || "";
+    $("rvTitle").textContent = fill(cfg.revealTitle);
+    $("rvSub").textContent = fill(cfg.revealText);
+    $("letterText").textContent = fill(cfg.letter);
+    const sign = $("sign");
+    sign.textContent = fill(cfg.sign);
+    if (from && cfg.signFrom) {
+      const s = document.createElement("span");
+      s.textContent = fill(cfg.signFrom, true);
+      sign.appendChild(s);
+    }
+
+    // ================= звёзды =================
+    const starsEl = $("stars");
+    for (let i = 0; i < 90; i++) {
+      const b = document.createElement("b");
+      const big = Math.random() < .12;
+      const s = big ? rand(2.2, 3.2) : rand(1, 2);
+      if (big) b.className = "big";
+      b.style.cssText = `left:${rand(0, 100)}%;top:${rand(0, 100)}%;width:${s}px;height:${s}px;opacity:${rand(.45, 1)};animation-delay:${rand(-5, 0)}s;animation-duration:${rand(2.4, 5.2)}s`;
+      starsEl.appendChild(b);
+    }
+
+    // ================= снег и искры =================
+    const snow = $("snow"), sctx = snow.getContext("2d");
+    const fx = $("fx"), fctx = fx.getContext("2d");
+    let SW = 0, SH = 0, DPR = 1;
+    const flakes = [];
+    const newFlake = (anywhere) => {
+      const r = rand(.6, 2.6);
+      return { x: rand(0, SW), y: anywhere ? rand(0, SH) : rand(-20, -4), r, vy: r * .32 + rand(.15, .4), vx: rand(-.2, .2), ph: rand(0, 6.28), a: rand(.35, .9) };
+    };
+    function resize() {
+      DPR = Math.min(devicePixelRatio || 1, 2);
+      SW = innerWidth; SH = innerHeight;
+      for (const c of [snow, fx]) { c.width = Math.round(SW * DPR); c.height = Math.round(SH * DPR); }
+      sctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      fctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      const n = Math.round(Math.min(170, SW * SH / 6500));
+      while (flakes.length < n) flakes.push(newFlake(true));
+      flakes.length = n;
+      placeGift();
+    }
+    let lastT = 0;
+    function snowTick(t) {
+      const k = lastT ? Math.min(3, (t - lastT) / 16.7) : 1;
+      lastT = t;
+      sctx.clearRect(0, 0, SW, SH);
+      sctx.fillStyle = "#fff";
+      for (const f of flakes) {
+        f.ph += .012 * k;
+        f.y += f.vy * k;
+        f.x += (f.vx + Math.sin(f.ph) * .3) * k;
+        if (f.y > SH + 6) Object.assign(f, newFlake(false));
+        if (f.x < -6) f.x = SW + 6;
+        else if (f.x > SW + 6) f.x = -6;
+        sctx.globalAlpha = f.a;
+        sctx.beginPath();
+        sctx.arc(f.x, f.y, f.r, 0, 6.283);
+        sctx.fill();
+      }
+      requestAnimationFrame(snowTick);
+    }
+
+    const golds = ["#fff4cc", "#ffe08a", "#f4c46a", "#ffd27a", "#ffffff", "#ffc56b"];
+    const parts = [];
+    let comet = null, fxOn = false;
+    function wake() { if (!fxOn) { fxOn = true; requestAnimationFrame(fxTick); } }
+    function spark(x, y, o = {}) {
+      parts.push({
+        x, y,
+        vx: o.vx ?? rand(-1, 1), vy: o.vy ?? rand(-1, 1),
+        g: o.g ?? .04, life: 0, max: o.max ?? rand(40, 80),
+        r: o.r ?? rand(1, 2.6), kind: o.kind || "dot",
+        rot: rand(0, 6.28), vr: rand(-.08, .08),
+        c: o.c || golds[(Math.random() * golds.length) | 0]
+      });
+      wake();
+    }
+    function burst(x, y, n, power = 4, o = {}) {
+      for (let i = 0; i < n; i++) {
+        const a = o.cone ? -Math.PI / 2 + rand(-o.cone, o.cone) : rand(0, 6.283);
+        const s = rand(power * .3, power);
+        const star = Math.random() < (o.stars ?? .3);
+        spark(x + rand(-(o.spread || 0), o.spread || 0), y, {
+          vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+          kind: star ? "star" : "dot",
+          r: star ? rand(3, 6.5) : rand(1, 2.5),
+          g: o.g ?? .06, max: rand(50, 105)
+        });
+      }
+    }
+    function twinkle(x, y, r = rand(4, 8)) {
+      spark(x, y, { vx: 0, vy: 0, g: 0, kind: "star", r, max: rand(40, 70) });
+    }
+    function drawStar(x, y, r, rot) {
+      fctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = rot + i * Math.PI / 4, rr = i % 2 ? r * .28 : r;
+        fctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+      }
+      fctx.closePath();
+      fctx.fill();
+    }
+    function drawComet(now) {
+      const c = comet;
+      const u = Math.min(1, (now - c.t0) / c.dur);
+      const e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      const q = 1 - e;
+      const x = q * q * c.x0 + 2 * q * e * c.cx + e * e * c.x1;
+      const y = q * q * c.y0 + 2 * q * e * c.cy + e * e * c.y1;
+      for (let i = 0; i < 3; i++) {
+        spark(x + rand(-3, 3), y + rand(-3, 3), { vx: rand(-.5, .5), vy: rand(-.3, .7), g: .02, max: rand(45, 85), r: rand(.8, 2.2), kind: Math.random() < .14 ? "star" : "dot" });
+      }
+      const g = fctx.createRadialGradient(x, y, 0, x, y, 24);
+      g.addColorStop(0, "rgba(255,252,236,1)");
+      g.addColorStop(.25, "rgba(255,224,150,.8)");
+      g.addColorStop(1, "rgba(255,200,100,0)");
+      fctx.globalAlpha = 1;
+      fctx.fillStyle = g;
+      fctx.beginPath();
+      fctx.arc(x, y, 24, 0, 6.283);
+      fctx.fill();
+      if (u >= 1) { const done = c.done; comet = null; done && done(x, y); }
+    }
+    function fxTick(now) {
+      fctx.clearRect(0, 0, SW, SH);
+      fctx.globalCompositeOperation = "lighter";
+      if (comet) drawComet(now);
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i];
+        if (++p.life > p.max) { parts.splice(i, 1); continue; }
+        p.vx *= .985;
+        p.vy = p.vy * .985 + p.g;
+        p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+        const a = 1 - p.life / p.max;
+        fctx.fillStyle = p.c;
+        if (p.kind === "star") {
+          fctx.globalAlpha = a;
+          drawStar(p.x, p.y, p.r * (.55 + .45 * Math.sin(p.life * .22)), p.rot);
+        } else {
+          fctx.globalAlpha = a * .18;
+          fctx.beginPath(); fctx.arc(p.x, p.y, p.r * 3.2, 0, 6.283); fctx.fill();
+          fctx.globalAlpha = a;
+          fctx.beginPath(); fctx.arc(p.x, p.y, p.r, 0, 6.283); fctx.fill();
+        }
+      }
+      fctx.globalAlpha = 1;
+      fctx.globalCompositeOperation = "source-over";
+      if (parts.length || comet) requestAnimationFrame(fxTick);
+      else { fxOn = false; fctx.clearRect(0, 0, SW, SH); }
+    }
+
+    // ================= колокольчики =================
+    let AC = null;
+    function audio() {
+      try {
+        AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+        if (AC.state === "suspended") AC.resume();
+      } catch { AC = null; }
+      return AC;
+    }
+    function bell(f, when = 0, vol = .05, dur = 2.2) {
+      const a = audio();
+      if (!a) return;
+      const t = a.currentTime + when;
+      const out = a.createGain();
+      out.gain.value = vol;
+      out.connect(a.destination);
+      for (const [m, v] of [[1, 1], [2.01, .42], [3.02, .2], [4.17, .1]]) {
+        const o = a.createOscillator(), g = a.createGain();
+        o.type = "sine";
+        o.frequency.value = f * m;
+        g.gain.setValueAtTime(.0001, t);
+        g.gain.exponentialRampToValueAtTime(v, t + .008);
+        g.gain.exponentialRampToValueAtTime(.0001, t + dur / Math.sqrt(m));
+        o.connect(g); g.connect(out);
+        o.start(t); o.stop(t + dur + .1);
+      }
+    }
+    const chime = (notes, step = .08, vol = .05) => notes.forEach((f, i) => bell(f, i * step, vol));
+
+    // ================= Telegram =================
+    const visit = "#" + Math.random().toString(36).slice(2, 6);
+    const tgReady = () => (cfg.tgToken || []).join("") && cfg.tgChatId;
+    let tgQueue = Promise.resolve();
+    function notify(text) {
+      if (!tgReady()) return;
+      tgQueue = tgQueue.then(() => fetch("https://api.telegram.org/bot" + cfg.tgToken.join("") + "/sendMessage", {
+        method: "POST", keepalive: true,
+        body: new URLSearchParams({ chat_id: cfg.tgChatId, text: "🎅 Николай: " + text + "\n" + visit })
+      })).catch(() => {});
+    }
+    freshCheck.then((ok) => { if (ok) notify("открыли страницу с подарком" + (name ? " (" + name + ")" : "")); });
+
+    // ================= билет =================
+    const ticket = $("ticket");
+    const T = cfg.ticket || {};
+    const isImg = (f) => /\.(png|jpe?g|webp|gif|avif)$/i.test(f || "");
+    const previewSrc = T.preview || (isImg(T.file) ? T.file : "");
+    const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    function drawnTicket() {
+      const e = cfg.event || {};
+      const title = e.title || "Представление";
+      const size = Math.min(54, 400 / (title.length * .5));
+      const lines = [[e.date, e.time].filter(Boolean).join(" · "), e.place, e.seat].filter(Boolean);
+      const star = (x, y, r) => `<path d="M${x} ${y - r} L${x + r * .25} ${y - r * .25} L${x + r} ${y} L${x + r * .25} ${y + r * .25} L${x} ${y + r} L${x - r * .25} ${y + r * .25} L${x - r} ${y} L${x - r * .25} ${y - r * .25}Z"/>`;
+      return `<svg viewBox="0 0 600 250" role="img" aria-label="Билет: ${esc(title)}">
+        <defs>
+          <linearGradient id="tpG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaee"/><stop offset="1" stop-color="#f1deb4"/></linearGradient>
+          <mask id="tpM"><rect width="600" height="250" rx="18" fill="#fff"/><circle cx="446" cy="0" r="17" fill="#000"/><circle cx="446" cy="250" r="17" fill="#000"/></mask>
+        </defs>
+        <g mask="url(#tpM)">
+          <rect width="600" height="250" fill="url(#tpG)"/>
+          <rect x="446" width="154" height="250" fill="#8d1530"/>
+        </g>
+        <rect x="14" y="14" width="418" height="222" rx="10" fill="none" stroke="#c99a43" stroke-width="1.5"/>
+        <line x1="446" y1="22" x2="446" y2="228" stroke="#fff" stroke-opacity=".7" stroke-width="2" stroke-dasharray="6 7"/>
+        <text x="40" y="58" font-family="Nunito, sans-serif" font-weight="800" font-size="13" letter-spacing="5" fill="#a2283f">ПРИГЛАШЕНИЕ</text>
+        <text x="38" y="${lines.length ? 118 : 140}" font-family="'Cormorant Garamond', Georgia, serif" font-weight="600" font-size="${size.toFixed(1)}" fill="#4a1424">${esc(title)}</text>
+        ${lines.map((l, i) => `<text x="40" y="${158 + i * 26}" font-family="Nunito, sans-serif" font-weight="600" font-size="17" fill="#5b3a44">${esc(l)}</text>`).join("")}
+        ${name ? `<text x="414" y="212" text-anchor="end" font-family="'Marck Script', cursive" font-size="28" fill="#8a1a33">${esc(name)}</text>` : ""}
+        <g fill="#e9b85c">${star(412, 50, 9)}${star(392, 70, 5)}</g>
+        <g fill="#ffd98a">${star(523, 86, 22)}</g>
+        <text x="523" y="150" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" font-size="18" letter-spacing="4" fill="#fff4da">ВХОД</text>
+        <text x="523" y="176" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="600" font-size="13" fill="#f3cfd6">1 персона</text>
+        <text x="523" y="214" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, serif" font-weight="600" font-size="22" fill="#ffd98a">№ 1912</text>
+      </svg>`;
+    }
+    let ticketReady = Promise.resolve();
+    if (previewSrc) {
+      const img = new Image();
+      img.alt = "Билет";
+      img.draggable = false;
+      img.src = previewSrc;
+      ticket.prepend(img);
+      ticketReady = new Promise((res) => {
+        const done = () => res();
+        if (img.complete && img.naturalWidth) return done();
+        img.addEventListener("load", done, { once: true });
+        img.addEventListener("error", () => { img.remove(); ticket.insertAdjacentHTML("afterbegin", drawnTicket()); done(); }, { once: true });
+        setTimeout(done, 5000);
+      });
+    } else {
+      ticket.insertAdjacentHTML("afterbegin", drawnTicket());
+    }
+    const dlBtn = $("dlBtn"), openBtn = $("openBtn");
+    if (T.file) {
+      const ext = (T.file.match(/\.[a-z0-9]+$/i) || [""])[0];
+      dlBtn.href = T.file;
+      dlBtn.download = (T.downloadName || "Билет") + ext;
+      openBtn.href = T.file;
+      dlBtn.addEventListener("click", () => notify("⬇️ скачали билет"));
+      openBtn.addEventListener("click", () => notify("🎟️ открыли билет"));
+    } else {
+      $("actions").hidden = true;
+    }
+
+    // ================= 1. подушка =================
+    const pw = $("pillowWrap"), pillow = $("pillow"), gift = $("gift");
+    const hintP = $("hintPillow"), hintG = $("hintGift");
+    let lifted = false;
+
+    function placeGift() {
+      if (body.classList.contains("s-gift")) return;
+      const pr = pillow.getBoundingClientRect();
+      const layer = gift.parentElement.getBoundingClientRect();
+      const gx = layer.left + gift.offsetLeft + gift.offsetWidth / 2;
+      const gy = layer.top + gift.offsetTop + gift.offsetHeight / 2;
+      gift.style.setProperty("--gx", (pr.left + pr.width / 2 - gx).toFixed(1) + "px");
+      gift.style.setProperty("--gy", (pr.top + pr.height * .58 - gy).toFixed(1) + "px");
+    }
+
+    function intro() {
+      const arrive = () => {
+        pw.classList.add("glow");
+        pw.classList.add("bump");
+        setTimeout(() => { if (!lifted) hintP.classList.add("on"); }, 700);
+      };
+      if (reduce) { setTimeout(arrive, 400); return; }
+      setTimeout(() => {
+        if (lifted) return;
+        const pr = pillow.getBoundingClientRect();
+        comet = {
+          x0: SW * 1.06, y0: SH * .05,
+          cx: SW * .02, cy: SH * .2,
+          x1: pr.left + pr.width / 2, y1: pr.top + pr.height * .6,
+          dur: 2000, t0: performance.now(),
+          done: (x, y) => { burst(x, y, 36, 3.4, { g: .035, stars: .4 }); arrive(); }
+        };
+        wake();
+      }, 1100);
+    }
+
+    let drag = null;
+    pw.addEventListener("pointerdown", (e) => {
+      if (lifted) return;
+      drag = { x: e.clientX, y: e.clientY, dy: 0, id: e.pointerId };
+      try { pw.setPointerCapture(e.pointerId); } catch {}
+    });
+    pw.addEventListener("pointermove", (e) => {
+      if (!drag || lifted) return;
+      drag.dy = Math.min(0, e.clientY - drag.y);
+      pillow.style.transform = `translateY(${(drag.dy * .55).toFixed(1)}px) rotate(${(drag.dy * .02).toFixed(2)}deg)`;
+      if (drag.dy < -70) { drag = null; liftPillow(); }
+    });
+    const endDrag = (e, cancel) => {
+      if (!drag) return;
+      const d = drag;
+      drag = null;
+      const moved = Math.hypot(e.clientX - d.x, e.clientY - d.y);
+      if (!cancel && (moved < 12 || d.dy < -30)) liftPillow();
+      else pillow.style.transform = "";
+    };
+    pw.addEventListener("pointerup", (e) => endDrag(e, false));
+    pw.addEventListener("pointercancel", (e) => endDrag(e, true));
+    pw.addEventListener("click", (e) => { if (e.detail === 0) liftPillow(); }); // клавиатура
+
+    async function liftPillow() {
+      if (lifted) return;
+      lifted = true;
+      comet = null;
+      notify("🛏️ подняли подушку");
+      hintP.classList.remove("on");
+      pillow.style.transform = "";
+      pw.classList.remove("bump");
+      pw.classList.add("away");
+      pw.disabled = true;
+      chime([1318.5, 1760], .1, .045);
+      await sleep(320);
+      body.classList.add("s-lift");
+      const gr = gift.getBoundingClientRect();
+      burst(gr.left + gr.width / 2, gr.top + gr.height / 2, 30, 3, { g: .03, stars: .45 });
+      await sleep(300);
+      body.classList.add("s-gift");
+      swapHead(fill(cfg.giftKicker), fill(cfg.giftTitle), fill(cfg.giftText));
+      await sleep(1250);
+      gift.disabled = false;
+      gift.classList.add("ready", "idle");
+      hintG.classList.add("on");
+    }
+
+    // ================= 2. коробка =================
+    let opened = false;
+    gift.addEventListener("click", openGift);
+    async function openGift() {
+      if (opened || gift.disabled) return;
+      opened = true;
+      notify("🎀 открыли подарок");
+      audio();
+      hintG.classList.remove("on");
+      gift.classList.remove("idle");
+      gift.classList.add("untie");
+      bell(1760, 0, .03, 1.2);
+      await sleep(620);
+      gift.classList.add("shake");
+      await sleep(460);
+      gift.classList.remove("shake");
+      gift.classList.add("lidoff");
+      chime([1046.5, 1318.5, 1568, 2093, 2637], .07, .045);
+      const br = gift.querySelector(".g-back").getBoundingClientRect();
+      burst(br.left + br.width / 2, br.top + br.height, 70, 6.5, { cone: .75, g: .08, stars: .35, spread: br.width * .3 });
+      await ticketReady;
+      await sleep(380);
+      const body_ = gift.querySelector(".g-body");
+      const rise = body_.offsetHeight * .95 + gift.offsetWidth * .07;
+      ticket.style.setProperty("--rise", (-rise).toFixed(1) + "px");
+      ticket.classList.add("rise");
+      await sleep(1050);
+      flyTicket();
+    }
+
+    // ================= 3. билет вылетает и ложится в центр =================
+    const reveal = $("reveal"), slot = $("slot");
+    async function flyTicket() {
+      const first = ticket.getBoundingClientRect();
+      ticket.classList.remove("rise");
+      ticket.style.removeProperty("--rise");
+      slot.appendChild(ticket);
+      reveal.scrollTop = 0;
+      const last = ticket.getBoundingClientRect();
+      const dx = first.left - last.left, dy = first.top - last.top;
+      const sx = first.width / last.width, sy = first.height / last.height;
+      head.classList.add("gone");
+      gift.classList.add("away");
+      body.classList.add("s-reveal");
+      const anim = ticket.animate([
+        { transformOrigin: "0 0", transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
+        { transformOrigin: "0 0", transform: `translate(${dx * .35}px, ${dy * .35 - 30}px) scale(${(sx + 1) / 2}, ${(sy + 1) / 2}) rotate(-4deg)`, offset: .55 },
+        { transformOrigin: "0 0", transform: "none" }
+      ], { duration: reduce ? 10 : 1100, easing: "cubic-bezier(.45, 0, .2, 1)" });
+      await anim.finished.catch(() => {});
+      ticket.classList.add("bob");
+      slot.classList.add("lit");
+      const tr = ticket.getBoundingClientRect();
+      burst(tr.left + tr.width / 2, tr.top + tr.height / 2, 60, 5.5, { g: .05, stars: .5 });
+      chime([1568, 1975.5, 2349, 3136], .09, .035);
+      notify("🎟️ билет у неё в руках");
+      reveal.classList.add("on");
+      const items = reveal.querySelectorAll(".r-in");
+      items.forEach((el, i) => setTimeout(() => el.classList.add("in"), reduce ? 0 : 150 + i * 260));
+      startTwinkles();
+    }
+
+    function startTwinkles() {
+      if (reduce) return;
+      setInterval(() => {
+        if (document.hidden) return;
+        const r = ticket.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > SH) return;
+        const side = Math.random();
+        const x = side < .5 ? r.left + rand(-.06, 1.06) * r.width : (side < .75 ? r.left - rand(4, 18) : r.right + rand(4, 18));
+        const y = side < .5 ? (Math.random() < .5 ? r.top - rand(4, 16) : r.bottom + rand(4, 16)) : r.top + rand(0, 1) * r.height;
+        twinkle(x, y);
+      }, 420);
+    }
+
+    // ================= билет на весь экран =================
+    const lb = $("lightbox");
+    ticket.addEventListener("click", () => {
+      if (!reveal.classList.contains("on")) return;
+      const art = ticket.querySelector("img, svg");
+      if (!art) return;
+      lb.querySelectorAll("img, svg:not(.keep)").forEach((n) => n.remove());
+      lb.appendChild(art.cloneNode(true));
+      lb.hidden = false;
+    });
+    lb.addEventListener("click", () => { lb.hidden = true; });
+    addEventListener("keydown", (e) => { if (e.key === "Escape") lb.hidden = true; });
+
+    $("again").addEventListener("click", () => location.reload());
+
+    // ================= старт =================
+    addEventListener("resize", resize);
+    resize();
+    requestAnimationFrame(snowTick);
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { placeGift(); intro(); });
+  })();
+  </script>
+</body>
+</html>
