@@ -36,8 +36,7 @@
 
       // 3. Билет
       revealKicker: "✦ от Святого Николая ✦",
-      revealTitle: "Приглашение!",
-      revealText: "на рождественский концерт «Magic\u00a0Christmas\u00a0Symphony»",
+      revealText: "Рождественский концерт «Magic\u00a0Christmas\u00a0Symphony»",
       facts: ["🗓️ 19 декабря, 18:00", "📍 МЦКМ (Октябрьский дворец), Киев", "💺 Амфитеатр · ряд 1 · место 25"],
 
       // Файлы билета лежат в этой же папке.
@@ -131,7 +130,7 @@
       font-weight: 800; font-size: 12px; letter-spacing: .22em; text-transform: uppercase;
       color: var(--gold);
     }
-    .title, .rv-title {
+    .title {
       font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600;
       line-height: 1;
       background: linear-gradient(180deg, #fffaf0 10%, #ffe3a3 55%, #dfa247 100%);
@@ -403,8 +402,7 @@
     .r-in { opacity: 0; transform: translateY(14px); transition: opacity .8s ease, transform .8s ease; }
     .r-in.in { opacity: 1; transform: none; }
     .rv-kicker { font-weight: 800; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); }
-    .rv-title { font-size: clamp(42px, 11vw, 68px); margin: 10px 0 6px; }
-    .rv-sub { font-size: clamp(15px, 4.2vw, 18px); color: var(--muted); }
+    .rv-sub { font-size: clamp(16px, 4.4vw, 19px); color: var(--muted); margin-top: 10px; }
     .rv-sub:empty { display: none; }
 
     .slot { position: relative; margin: 22px 0 26px; }
@@ -586,7 +584,6 @@
   <section class="reveal" id="reveal" aria-live="polite">
     <div class="rv">
       <div class="rv-kicker r-in" id="rvKicker"></div>
-      <h2 class="rv-title r-in" id="rvTitle"></h2>
       <p class="rv-sub r-in" id="rvSub"></p>
       <div class="slot" id="slot"></div>
       <ul class="facts r-in" id="facts"></ul>
@@ -609,7 +606,7 @@
   (() => {
     // Если браузер показал старую версию из кэша — тихо перезагружаемся на свежую.
     // Меняй BUILD при каждом обновлении страницы.
-    const BUILD = "2026-12-08-nikolay-3";
+    const BUILD = "2026-12-09-nikolay-4";
     const freshCheck = fetch(location.pathname + "?nocache=" + Date.now(), { cache: "no-store" })
       .then((r) => r.text())
       .then((t) => {
@@ -658,7 +655,6 @@
     $("hintGiftText").textContent = fill(cfg.giftHint) + " 🎀";
     $("tag").textContent = fill(cfg.tag) || "Для тебя";
     $("rvKicker").textContent = cfg.revealKicker || "";
-    $("rvTitle").textContent = fill(cfg.revealTitle);
     $("rvSub").textContent = fill(cfg.revealText, true);
     for (const f of cfg.facts || []) {
       const li = document.createElement("li");
