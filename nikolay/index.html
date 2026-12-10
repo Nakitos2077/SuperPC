@@ -53,9 +53,10 @@
       // Нарисованный билет (если ключа нет или файл не открылся).
       event: { title: "Magic Christmas Symphony", date: "19 декабря 2026", time: "18:00", place: "МЦКМ, Киев", seat: "Амфитеатр · ряд 1 · место 25" },
 
-      // Уведомления в Telegram-бота о каждом шаге (как на катке). Пусто = выключено.
-      tgToken: ["", ""],
-      tgChatId: ""
+      // Уведомления в того же Telegram-бота, что и на катке: «открыла ссылку» и «скачала билет».
+      // Ключ разбит на две части, как на катке. Пусто = выключено.
+      tgToken: ["9231220807:AAErUqcxJoSj", "ISkrBSLnaVe_-QS6JQIb-K4"],
+      tgChatId: "8449707737"
     };
   </script>
 
@@ -615,7 +616,7 @@
   (() => {
     // Если браузер показал старую версию из кэша — тихо перезагружаемся на свежую.
     // Меняй BUILD при каждом обновлении страницы.
-    const BUILD = "2026-12-10-nikolay-7";
+    const BUILD = "2026-12-10-nikolay-8";
     const freshCheck = fetch(location.pathname + "?nocache=" + Date.now(), { cache: "no-store" })
       .then((r) => r.text())
       .then((t) => {
@@ -850,10 +851,11 @@
       if (!tgReady()) return;
       tgQueue = tgQueue.then(() => fetch("https://api.telegram.org/bot" + cfg.tgToken.join("") + "/sendMessage", {
         method: "POST", keepalive: true,
-        body: new URLSearchParams({ chat_id: cfg.tgChatId, text: "🎅 Николай: " + text + "\n" + visit })
+        body: new URLSearchParams({ chat_id: cfg.tgChatId, text: "🎅 Подарок на Николая: " + text + "\n" + visit })
       })).catch(() => {});
     }
-    freshCheck.then((ok) => { if (ok) notify("открыли страницу с подарком" + (name ? " (" + name + ")" : "")); });
+    const who = name || "Она";
+    const where = () => (inTelegram ? "внутри Telegram" : "в браузере");
 
     // ================= билет =================
     const ticket = $("ticket");
@@ -941,8 +943,9 @@
           $("tgHint").hidden = !inTelegram;
         }
       });
-    dlBtn.addEventListener("click", () => notify("⬇️ скачали билет"));
-    openBtn.addEventListener("click", () => notify("🎟️ открыли билет"));
+    freshCheck.then((ok) => { if (ok) notify(`👀 ${who} открыла ссылку на подарок (${where()})`); });
+    dlBtn.addEventListener("click", () => notify(`⬇️ ${who} скачала билет`));
+    openBtn.addEventListener("click", () => notify(`🎟️ ${who} открыла файл билета`));
 
     // ================= 1. подушка =================
     const pw = $("pillowWrap"), pillow = $("pillow"), gift = $("gift");
@@ -1008,7 +1011,6 @@
       if (lifted) return;
       lifted = true;
       comet = null;
-      notify("🛏️ подняли подушку");
       hintP.classList.remove("on");
       pillow.style.transform = "";
       pw.classList.remove("bump");
@@ -1034,7 +1036,6 @@
     async function openGift() {
       if (opened || gift.disabled) return;
       opened = true;
-      notify("🎀 открыли подарок");
       audio();
       hintG.classList.remove("on");
       gift.classList.remove("idle");
@@ -1083,7 +1084,6 @@
       const tr = ticket.getBoundingClientRect();
       burst(tr.left + tr.width / 2, tr.top + tr.height / 2, 60, 5.5, { g: .05, stars: .5 });
       chime([1568, 1975.5, 2349, 3136], .09, .035);
-      notify("🎟️ билет у неё в руках");
       reveal.classList.add("on");
       const items = reveal.querySelectorAll(".r-in");
       items.forEach((el, i) => setTimeout(() => el.classList.add("in"), reduce ? 0 : 150 + i * 260));
