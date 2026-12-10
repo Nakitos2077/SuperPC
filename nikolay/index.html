@@ -47,7 +47,7 @@
         file: "ticket.bin",             // что скачивается (оригинальный PDF билета)
         fileType: "application/pdf",
         preview: "preview.bin",         // что показываем на странице (сам билет с афишей)
-        previewType: "image/jpeg",
+        previewType: "image/webp",
         downloadName: "Magic Christmas Symphony.pdf"   // латиницей: кириллицу некоторые браузеры заменяют на «download»
       },
       // Нарисованный билет (если ключа нет или файл не открылся).
@@ -616,7 +616,7 @@
   (() => {
     // Если браузер показал старую версию из кэша — тихо перезагружаемся на свежую.
     // Меняй BUILD при каждом обновлении страницы.
-    const BUILD = "2026-12-10-nikolay-8";
+    const BUILD = "2026-12-10-nikolay-9";
     const freshCheck = fetch(location.pathname + "?nocache=" + Date.now(), { cache: "no-store" })
       .then((r) => r.text())
       .then((t) => {
@@ -899,20 +899,19 @@
       const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, key, buf.slice(12));
       return URL.createObjectURL(new Blob([plain], { type }));
     }
+    // Сначала грузим картинку билета (она нужна для анимации), PDF — следом, в фоне.
     async function ticketSources() {
       if (!T.encrypted) {
         const ext = (String(T.file || "").match(/\.[a-z0-9]+$/i) || [""])[0];
-        return { preview: previewSrc, file: T.file || "", name: (T.downloadName || "Билет") + ext };
+        return { preview: Promise.resolve(previewSrc), file: Promise.resolve(T.file || ""), name: (T.downloadName || "Билет") + ext };
       }
       const k = new URLSearchParams(location.hash.slice(1)).get("k");
       if (!k || !window.crypto || !crypto.subtle) return {};
       const b64 = k.replace(/-/g, "+").replace(/_/g, "/");
       const raw = Uint8Array.from(atob(b64 + "=".repeat((4 - b64.length % 4) % 4)), (c) => c.charCodeAt(0));
       const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
-      const [preview, file] = await Promise.all([
-        decryptFile(T.preview, key, T.previewType || "image/jpeg"),
-        T.file ? decryptFile(T.file, key, T.fileType || "application/pdf") : ""
-      ]);
+      const preview = decryptFile(T.preview, key, T.previewType || "image/jpeg");
+      const file = T.file ? preview.catch(() => {}).then(() => decryptFile(T.file, key, T.fileType || "application/pdf")) : Promise.resolve("");
       return { preview, file, name: T.downloadName || "Билет.pdf" };
     }
     function showImage(src) {
@@ -930,19 +929,21 @@
     const inTelegram = /Telegram/i.test(navigator.userAgent) || !!window.TelegramWebviewProxy || !!(window.Telegram && window.Telegram.WebView);
     const dlBtn = $("dlBtn"), openBtn = $("openBtn");
     $("actions").hidden = true;
-    const ticketReady = ticketSources()
-      .catch(() => ({}))
-      .then(async (src) => {
-        if (src.preview) await showImage(src.preview);
-        else ticket.insertAdjacentHTML("afterbegin", drawnTicket());
-        if (src.file) {
-          dlBtn.href = src.file;
-          dlBtn.download = src.name;
-          openBtn.href = src.file;
-          $("actions").hidden = false;
-          $("tgHint").hidden = !inTelegram;
-        }
-      });
+    const sources = ticketSources().catch(() => ({}));
+    const ticketReady = sources.then(async (src) => {
+      const url = src.preview ? await src.preview.catch(() => "") : "";
+      if (url) await showImage(url);
+      else ticket.insertAdjacentHTML("afterbegin", drawnTicket());
+    });
+    sources.then(async (src) => {
+      const url = src.file ? await src.file.catch(() => "") : "";
+      if (!url) return;
+      dlBtn.href = url;
+      dlBtn.download = src.name;
+      openBtn.href = url;
+      $("actions").hidden = false;
+      $("tgHint").hidden = !inTelegram;
+    });
     freshCheck.then((ok) => { if (ok) notify(`👀 ${who} открыла ссылку на подарок (${where()})`); });
     dlBtn.addEventListener("click", () => notify(`⬇️ ${who} скачала билет`));
     openBtn.addEventListener("click", () => notify(`🎟️ ${who} открыла файл билета`));
@@ -1049,7 +1050,17 @@
       chime([1046.5, 1318.5, 1568, 2093, 2637], .07, .045);
       const br = gift.querySelector(".g-back").getBoundingClientRect();
       burst(br.left + br.width / 2, br.top + br.height, 70, 6.5, { cone: .75, g: .08, stars: .35, spread: br.width * .3 });
+      // если картинка билета ещё грузится — коробка продолжает искрить, а не замирает
+      let loaded = false;
+      ticketReady.then(() => { loaded = true; });
+      const pump = setInterval(() => {
+        if (loaded) return clearInterval(pump);
+        const r = gift.querySelector(".g-back").getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top + r.height, 10, 4.5, { cone: .6, g: .08, stars: .35, spread: r.width * .3 });
+        gift.animate([{ transform: "none" }, { transform: "translateY(-4px) rotate(-1deg)" }, { transform: "none" }], { duration: 400 });
+      }, 450);
       await ticketReady;
+      loaded = true;
       await sleep(380);
       const body_ = gift.querySelector(".g-body");
       const rise = body_.offsetHeight * .95 + gift.offsetWidth * .07;
