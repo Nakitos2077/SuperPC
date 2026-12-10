@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" class="boot">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -60,6 +60,9 @@
   </script>
 
   <style>
+    /* пока не проверили, что страница свежая, ничего не показываем (иначе мелькает старая версия из кэша) */
+    html.boot body { opacity: 0; }
+    body { transition: opacity .35s ease; }
     :root {
       --gold: #f4c46a;
       --gold-2: #ffe3a3;
@@ -612,7 +615,7 @@
   (() => {
     // Если браузер показал старую версию из кэша — тихо перезагружаемся на свежую.
     // Меняй BUILD при каждом обновлении страницы.
-    const BUILD = "2026-12-10-nikolay-6";
+    const BUILD = "2026-12-10-nikolay-7";
     const freshCheck = fetch(location.pathname + "?nocache=" + Date.now(), { cache: "no-store" })
       .then((r) => r.text())
       .then((t) => {
@@ -888,7 +891,7 @@
     }
     // Зашифрованный билет: ключ берём из ссылки (#k=…), расшифровываем прямо в браузере.
     async function decryptFile(url, key, type) {
-      const r = await fetch(url);
+      const r = await fetch(url + "?v=" + BUILD, { cache: "no-cache" });   // не брать старый билет из кэша
       if (!r.ok) throw new Error("HTTP " + r.status);
       const buf = new Uint8Array(await r.arrayBuffer());   // iv (12 байт) | шифротекст | тег
       const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, key, buf.slice(12));
@@ -1119,7 +1122,13 @@
     addEventListener("resize", resize);
     resize();
     requestAnimationFrame(snowTick);
-    (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { placeGift(); intro(); });
+    const fresh = Promise.race([freshCheck, new Promise((r) => setTimeout(() => r(true), 2500))]);
+    Promise.all([fresh, document.fonts ? document.fonts.ready : null]).then(([ok]) => {
+      if (!ok) return; // уже перезагружаемся на свежую версию
+      document.documentElement.classList.remove("boot");
+      placeGift();
+      intro();
+    });
   })();
   </script>
 </body>
