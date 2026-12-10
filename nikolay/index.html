@@ -23,8 +23,8 @@
       date: "19 декабря",
 
       // 1. Ночь и подушка
-      nightTitle: "Ночь Святого Николая",
-      nightText: "Говорят, этой ночью он тихо приходит в дом и прячет подарок под подушку…",
+      nightTitle: "Ходить по землі\nсвятий Миколай,\nтільки ти засни\nі його чекай",   // припев «Печенек»; \n — перенос строки
+      nightText: "",
       nightHint: "Загляни под подушку",
 
       // 2. Коробка
@@ -138,6 +138,12 @@
       filter: drop-shadow(0 4px 22px rgba(255, 200, 110, .25));
     }
     .title { font-size: clamp(40px, 10.5vw, 66px); margin: 14px 0 12px; }
+    .title.lyric {
+      white-space: pre-line;
+      font-style: italic; font-weight: 500;
+      font-size: clamp(32px, 8.6vw, 48px); line-height: 1.1;
+      margin-top: 16px;
+    }
     .sub { font-size: clamp(15px, 4.1vw, 18px); line-height: 1.5; color: var(--muted); max-width: 24em; margin: 0 auto; }
     .sub:empty { display: none; }
 
@@ -606,7 +612,7 @@
   (() => {
     // Если браузер показал старую версию из кэша — тихо перезагружаемся на свежую.
     // Меняй BUILD при каждом обновлении страницы.
-    const BUILD = "2026-12-09-nikolay-4";
+    const BUILD = "2026-12-10-nikolay-5";
     const freshCheck = fetch(location.pathname + "?nocache=" + Date.now(), { cache: "no-store" })
       .then((r) => r.text())
       .then((t) => {
@@ -642,6 +648,7 @@
     function setHead(k, t, s) {
       $("kicker").textContent = k;
       $("title").textContent = t;
+      $("title").classList.toggle("lyric", t.includes("\n"));
       $("sub").textContent = s;
     }
     async function swapHead(k, t, s) {
