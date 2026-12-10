@@ -44,7 +44,7 @@
       // после решётки, …/nikolay/#k=КЛЮЧ, в репозитории его нет. Без ключа показывается нарисованный билет.
       ticket: {
         encrypted: true,
-        file: "ticket.bin",             // что скачивается (PDF билета, без цены)
+        file: "ticket.bin",             // что скачивается (оригинальный PDF билета)
         fileType: "application/pdf",
         preview: "preview.bin",         // что показываем на странице (сам билет с афишей)
         previewType: "image/jpeg",
@@ -612,7 +612,7 @@
   (() => {
     // Если браузер показал старую версию из кэша — тихо перезагружаемся на свежую.
     // Меняй BUILD при каждом обновлении страницы.
-    const BUILD = "2026-12-10-nikolay-5";
+    const BUILD = "2026-12-10-nikolay-6";
     const freshCheck = fetch(location.pathname + "?nocache=" + Date.now(), { cache: "no-store" })
       .then((r) => r.text())
       .then((t) => {
