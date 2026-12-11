@@ -21,7 +21,7 @@
 
 1. Откройте [@BotFather](https://t.me/BotFather), отправьте `/newbot`, придумайте имя и
    username. Скопируйте токен.
-2. В @BotFather: `/mybots` → ваш бот → **Bot Settings** → **Business Mode** → **Turn on**.
+2. В @BotFather: `/mybots` → ваш бот → **Bot Settings** → **Business Mode** → **Turn on**. В новом приложении BotFather этот режим называется **Secretary Mode** (Mode Settings).
 3. Откройте своего бота и нажмите **Start**, иначе он не сможет вам писать.
 
 ## 2. Запустите
