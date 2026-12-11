@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Бот удалённых сообщений</title>
+<meta name="claude:search" content="Пошаговая инструкция для телефона: как запустить Telegram-бота, который присылает удалённые и изменённые сообщения, на бесплатном Cloudflare Workers. Есть пример сообщения бота, девять шагов и кнопка, чтобы скопировать код бота.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1621);--ink:light-dark(#0f1a24,#e8eef4);--sub:light-dark(#506070,#93a4b5);--blue:#2aabee;--deep:light-dark(#1e8ad6,#17212b);--card:light-dark(#f2f7fb,#17212b);--line:light-dark(#dbe6ef,#24313f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,5vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1080px;margin:auto}
+header{background:var(--deep);color:#fff}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center}
+@media(max-width:760px){header .wrap{grid-template-columns:minmax(0,1fr)}}
+h1{font-size:clamp(32px,6vw,50px);line-height:1.05;margin:0 0 16px;font-weight:800}
+header p{font-size:17px;margin:0 0 10px;color:#e6f4ff;max-width:34em}
+.phone{background:light-dark(#cfe4f2,#0e1621);border-radius:28px;padding:18px 16px 22px;box-shadow:0 24px 48px #0004;max-width:380px;width:100%;justify-self:center}
+.top{display:flex;gap:10px;align-items:center;color:var(--ink);margin-bottom:16px}
+.ava{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#5bc8ff,#2a8bd6);display:grid;place-items:center;color:#fff;font-weight:800}
+.top b{display:block;font-size:15px}.top span{font-size:13px;color:var(--sub)}
+.msg{background:light-dark(#fff,#182533);color:var(--ink);border-radius:16px 16px 16px 4px;padding:10px 14px;margin:0 0 10px;font-size:15px;line-height:1.45;max-width:92%}
+.msg small{display:block;text-align:right;color:var(--sub);font-size:12px}
+.voice{display:flex;gap:10px;align-items:center}
+.play{width:36px;height:36px;border-radius:50%;background:var(--blue);flex:none;position:relative}
+.play:after{content:"";position:absolute;left:14px;top:11px;border-left:11px solid #fff;border-block:7px solid transparent}
+.wave{flex:1;height:22px;background:repeating-linear-gradient(90deg,var(--blue) 0 3px,transparent 3px 6px);mask:linear-gradient(90deg,#000 0 60%,#0005 60%);border-radius:2px}
+.note{font-size:13px;color:#cfe8fb;margin-top:12px;text-align:center}
+h2{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 24px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;background:var(--card);border-radius:16px;padding:18px}
+.n{width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;display:grid;place-items:center;font-size:18px}
+h3{margin:6px 0 6px;font-size:18px;line-height:1.25}
+li p{margin:0 0 8px}
+code{background:var(--line);padding:1px 6px;border-radius:6px;font-size:14px;overflow-wrap:anywhere}
+a{color:var(--blue);font-weight:700}
+.act a,.copy{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--blue);color:#fff;text-decoration:none;font:700 16px Manrope,system-ui,sans-serif;border:0;cursor:pointer}
+.copy:focus-visible,.act a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.facts div{border-top:3px solid var(--blue);padding-top:12px}
+.facts b{display:block;font-size:17px;margin-bottom:4px}
+details{margin-top:24px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+pre{overflow-x:auto;background:var(--card);border-radius:12px;padding:14px;font-size:13px;max-height:420px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style></head><body>
+<header class="band"><div class="wrap">
+<div>
+<h1>Бот, который видит удалённые сообщения</h1>
+<p>Собеседник удалил сообщение — бот присылает вам копию: текст, фото, голосовое, кружок или файл. Изменённые сообщения тоже приходят: было → стало.</p>
+<p>Запуск займёт минут 10, всё делается с телефона. Нужен Telegram Premium.</p>
+</div>
+<div class="phone" aria-label="Пример сообщения от бота">
+<div class="top"><div class="ava">Б</div><div><b>Ваш бот</b><span>бот</span></div></div>
+<div class="msg">🗑 <b>Удалено</b><br>Чат: Аня (@anya)<br>От: Аня (@anya)<br>Отправлено: 11.12.2026, 21:04<br>Вложение: голосовое<small>21:06</small></div>
+<div class="msg voice"><div class="play"></div><div class="wave"></div><small>0:14</small></div>
+<div class="msg">✏️ <b>Изменено</b><br><b>Было:</b> буду в 7<br><b>Стало:</b> буду в 8<small>21:09</small></div>
+</div>
+</div><p class="note wrap">Пример того, как выглядят сообщения бота</p></header>
+<main>
+<section class="band"><div class="wrap">
+<h2>Запуск за 9 шагов</h2>
+<ol><li><div class="n">1</div><div><h3>Включите бизнес-режим у бота</h3><p>В @BotFather: <b>/mybots</b> → ваш бот → <b>Bot Settings</b> → <b>Business Mode</b> → <b>Turn on</b>. Потом откройте своего бота и нажмите <b>Start</b>, иначе он не сможет вам писать.</p><p class=act><a href="https://t.me/BotFather">Открыть @BotFather</a></p></div></li><li><div class="n">2</div><div><h3>Зарегистрируйтесь в Cloudflare</h3><p>Это бесплатно, карта не нужна. Бот будет работать у них на сервере круглосуточно, телефон можно выключать.</p><p class=act><a href="https://dash.cloudflare.com/sign-up">dash.cloudflare.com</a></p></div></li><li><div class="n">3</div><div><h3>Создайте базу данных</h3><p>В меню: <b>Storage &amp; Databases</b> → <b>D1 SQL Database</b> → <b>Create</b>. Имя любое, например <code>deleted-bot</code>.</p></div></li><li><div class="n">4</div><div><h3>Создайте воркер</h3><p><b>Workers &amp; Pages</b> (или <b>Compute</b>) → <b>Create</b> → <b>Start with Hello World</b>. Имя, например, <code>deleted-bot</code> → <b>Deploy</b>.</p></div></li><li><div class="n">5</div><div><h3>Вставьте код бота</h3><p>Нажмите <b>Edit code</b>, удалите всё, что там есть, вставьте код кнопкой ниже и нажмите <b>Deploy</b>.</p><p class=act><button class="copy" data-copy="code">Скопировать код бота</button></p></div></li><li><div class="n">6</div><div><h3>Подключите базу к воркеру</h3><p>В воркере: <b>Settings</b> → <b>Bindings</b> → <b>Add</b> → <b>D1 database</b>. Variable name: <code>DB</code> (большими буквами), база — та, что создали. Сохраните.</p></div></li><li><div class="n">7</div><div><h3>Добавьте токен бота</h3><p><b>Settings</b> → <b>Variables and Secrets</b> → <b>Add</b>. Type: <b>Secret</b>, name: <code>BOT_TOKEN</code>, value: токен от @BotFather. Сохраните (<b>Deploy</b>).<br><br>Желательно ещё одну: Type <b>Text</b>, name <code>ALLOWED_USERS</code>, value — ваш id из @userinfobot. Тогда бота не подключит никто чужой.</p><p class=act><a href="https://t.me/userinfobot">Узнать свой id</a></p></div></li><li><div class="n">8</div><div><h3>Откройте страницу настройки</h3><p>Адрес воркера виден в его карточке: <code>https://deleted-bot.&lt;ваше-имя&gt;.workers.dev</code>. Допишите к нему <code>/setup</code> и откройте в браузере. Должно появиться «✅ Готово!». Если там ошибка — она подскажет, какой шаг пропущен.</p></div></li><li><div class="n">9</div><div><h3>Подключите бота в Telegram</h3><p><b>Настройки</b> → <b>Telegram для бизнеса</b> → <b>Чат-боты</b> → введите username бота → доступ: <b>Все личные чаты</b>. Бот напишет «✅ Бот подключён».</p></div></li></ol>
+<details><summary>Посмотреть код бота</summary><pre><code id="code">// Telegram-бот: показывает удалённые и изменённые сообщения из личных чатов.
+// Работает через «Telegram для бизнеса» (нужен Premium) на Cloudflare Workers.
+//
+// Настройка (всё делается в браузере):
+//   • Секрет  BOT_TOKEN      — токен от @BotFather
+//   • Привязка D1 с именем DB — база для сообщений
+//   • (необяз.) переменная ALLOWED_USERS — ваш id; несколько через запятую
+//   • (необяз.) переменная TIMEZONE — часовой пояс, по умолчанию Europe/Moscow
+// Затем откройте https://&lt;ваш-воркер&gt;.workers.dev/setup — бот готов.
+
+const KEEP_DAYS = 30;
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const secret = await webhookSecret(env.BOT_TOKEN);
+
+    if (url.pathname === &quot;/setup&quot;) return setup(url, env, secret);
+
+    if (url.pathname === &quot;/webhook&quot; &amp;&amp; request.method === &quot;POST&quot;) {
+      if (request.headers.get(&quot;X-Telegram-Bot-Api-Secret-Token&quot;) !== secret) {
+        return new Response(&quot;forbidden&quot;, { status: 403 });
+      }
+      const update = await request.json();
+      try {
+        await handle(update, env);
+      } catch (e) {
+        console.log(&quot;ошибка:&quot;, e.stack || e);
+      }
+      if (Math.random() &lt; 0.02) await cleanup(env);
+      return new Response(&quot;ok&quot;);
+    }
+
+    return new Response(&quot;Бот работает. Для настройки откройте /setup&quot;);
+  },
+};
+
+// ---------- настройка ----------
+
+async function setup(url, env, secret) {
+  const problems = [];
+  if (!env.BOT_TOKEN) problems.push(&quot;Не задан секрет BOT_TOKEN (Settings → Variables and Secrets).&quot;);
+  if (!env.DB) problems.push(&quot;Не подключена база D1 с именем DB (Settings → Bindings).&quot;);
+  if (problems.length) return page(&quot;⚠️ &quot; + problems.join(&quot;&lt;br&gt;&quot;));
+
+  await env.DB.batch([
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS messages (
+      conn_id TEXT NOT NULL, chat_id INTEGER NOT NULL, msg_id INTEGER NOT NULL,
+      chat_name TEXT, sender TEXT, text TEXT, media_kind TEXT, file_id TEXT, extra TEXT,
+      date INTEGER, PRIMARY KEY (conn_id, chat_id, msg_id))`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS connections (
+      conn_id TEXT PRIMARY KEY, user_id INTEGER, user_chat_id INTEGER, enabled INTEGER)`),
+  ]);
+
+  try {
+    const me = await api(env, &quot;getMe&quot;);
+    await api(env, &quot;setWebhook&quot;, {
+      url: `${url.origin}/webhook`,
+      secret_token: secret,
+      allowed_updates: Object.keys(HANDLERS),
+    });
+    return page(
+      `✅ Готово! Бот &lt;b&gt;@${esc(me.username)}&lt;/b&gt; подключён к этому адресу.&lt;br&gt;&lt;br&gt;` +
+        `Теперь в Telegram: Настройки → Telegram для бизнеса → Чат-боты → @${esc(me.username)}.`
+    );
+  } catch (e) {
+    return page(&quot;⚠️ Telegram ответил ошибкой: &quot; + esc(e.message) + &quot;&lt;br&gt;Проверьте BOT_TOKEN.&quot;);
+  }
+}
+
+function page(body) {
+  return new Response(
+    `&lt;!doctype html&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;` +
+      `&lt;body style=&quot;font:18px/1.5 system-ui;padding:24px;max-width:560px;margin:auto&quot;&gt;${body}&lt;/body&gt;`,
+    { headers: { &quot;Content-Type&quot;: &quot;text/html; charset=utf-8&quot; } }
+  );
+}
+
+async function webhookSecret(token) {
+  const hash = await crypto.subtle.digest(&quot;SHA-256&quot;, new TextEncoder().encode(&quot;wh:&quot; + (token || &quot;&quot;)));
+  return [...new Uint8Array(hash)].map((b) =&gt; b.toString(16).padStart(2, &quot;0&quot;)).join(&quot;&quot;).slice(0, 48);
+}
+
+// ---------- Telegram API ----------
+
+async function api(env, method, params = {}) {
+  const resp = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
+    method: &quot;POST&quot;,
+    headers: { &quot;Content-Type&quot;: &quot;application/json&quot; },
+    body: JSON.stringify(params),
+  });
+  const body = await resp.json();
+  if (!body.ok) throw new Error(`${method}: ${body.description}`);
+  return body.result;
+}
+
+function esc(s) {
+  return String(s ?? &quot;&quot;).replace(/&amp;/g, &quot;&amp;amp;&quot;).replace(/&lt;/g, &quot;&amp;lt;&quot;).replace(/&gt;/g, &quot;&amp;gt;&quot;);
+}
+
+function person(u) {
+  if (!u) return &quot;неизвестно&quot;;
+  let name = [u.first_name, u.last_name].filter(Boolean).join(&quot; &quot;) || u.title || &quot;без имени&quot;;
+  if (u.username) name += ` (@${u.username})`;
+  return name;
+}
+
+function allowed(env, userId) {
+  const list = String(env.ALLOWED_USERS || &quot;&quot;).split(&quot;,&quot;).map((s) =&gt; s.trim()).filter(Boolean);
+  return list.length === 0 || list.includes(String(userId));
+}
+
+// ---------- подключения ----------
+
+async function saveConnection(env, c) {
+  await env.DB.prepare(&quot;INSERT OR REPLACE INTO connections VALUES (?,?,?,?)&quot;)
+    .bind(c.id, c.user.id, c.user_chat_id, c.is_enabled === false ? 0 : 1)
+    .run();
+}
+
+// -&gt; { userId, chatId } владельца или null
+async function owner(env, connId) {
+  let row = await env.DB.prepare(&quot;SELECT * FROM connections WHERE conn_id=?&quot;).bind(connId).first();
+  if (!row) {
+    try {
+      await saveConnection(env, await api(env, &quot;getBusinessConnection&quot;, { business_connection_id: connId }));
+    } catch (e) {
+      console.log(&quot;getBusinessConnection:&quot;, e.message);
+      return null;
+    }
+    row = await env.DB.prepare(&quot;SELECT * FROM connections WHERE conn_id=?&quot;).bind(connId).first();
+  }
+  if (!row || !row.enabled || !allowed(env, row.user_id)) return null;
+  return { userId: row.user_id, chatId: row.user_chat_id };
+}
+
+// ---------- разбор сообщений ----------
+
+// тип вложения → [подпись, метод отправки]
+const MEDIA = {
+  photo: [&quot;фото&quot;, &quot;sendPhoto&quot;],
+  video: [&quot;видео&quot;, &quot;sendVideo&quot;],
+  animation: [&quot;GIF&quot;, &quot;sendAnimation&quot;],
+  voice: [&quot;голосовое&quot;, &quot;sendVoice&quot;],
+  video_note: [&quot;кружок&quot;, &quot;sendVideoNote&quot;],
+  audio: [&quot;аудио&quot;, &quot;sendAudio&quot;],
+  document: [&quot;файл&quot;, &quot;sendDocument&quot;],
+  sticker: [&quot;стикер&quot;, &quot;sendSticker&quot;],
+};
+const OTHER = { location: &quot;геолокация&quot;, contact: &quot;контакт&quot;, poll: &quot;опрос&quot; };
+
+function extract(msg) {
+  const text = msg.text || msg.caption || &quot;&quot;;
+  for (const kind of Object.keys(MEDIA)) {
+    if (msg[kind]) {
+      const obj = kind === &quot;photo&quot; ? msg.photo[msg.photo.length - 1] : msg[kind];
+      return { text, kind, fileId: obj.file_id, extra: null };
+    }
+  }
+  if (msg.location) return { text, kind: &quot;location&quot;, fileId: null, extra: `${msg.location.latitude},${msg.location.longitude}` };
+  if (msg.contact) {
+    const c = msg.contact;
+    return { text, kind: &quot;contact&quot;, fileId: null, extra: [c.first_name, c.last_name, c.phone_number].filter(Boolean).join(&quot; &quot;) };
+  }
+  if (msg.poll) {
+    return { text, kind: &quot;poll&quot;, fileId: null, extra: msg.poll.question + &quot;\n&quot; + msg.poll.options.map((o) =&gt; &quot;• &quot; + o.text).join(&quot;\n&quot;) };
+  }
+  return { text, kind: null, fileId: null, extra: null };
+}
+
+// ---------- отправка владельцу ----------
+
+async function sendText(env, chatId, text) {
+  let first = null;
+  for (let i = 0; i &lt; text.length; i += 4000) {
+    const chunk = text.slice(i, i + 4000);
+    let sent;
+    try {
+      sent = await api(env, &quot;sendMessage&quot;, {
+        chat_id: chatId, text: chunk, parse_mode: &quot;HTML&quot;, link_preview_options: { is_disabled: true },
+      });
+    } catch {
+      sent = await api(env, &quot;sendMessage&quot;, { chat_id: chatId, text: chunk });
+    }
+    first = first ?? sent.message_id;
+  }
+  return first;
+}
+
+async function sendMedia(env, chatId, kind, fileId, replyTo) {
+  const params = { chat_id: chatId, [kind]: fileId };
+  if (replyTo) params.reply_parameters = { message_id: replyTo, allow_sending_without_reply: true };
+  try {
+    await api(env, MEDIA[kind][1], params);
+  } catch (e) {
+    console.log(&quot;вложение:&quot;, e.message);
+  }
+}
+
+// ---------- обработчики ----------
+
+const HANDLERS = {
+  business_connection: onConnection,
+  business_message: onMessage,
+  edited_business_message: onEdited,
+  deleted_business_messages: onDeleted,
+  message: onPrivate,
+};
+
+async function handle(update, env) {
+  for (const [key, fn] of Object.entries(HANDLERS)) {
+    if (update[key]) await fn(env, update[key]);
+  }
+}
+
+async function onConnection(env, c) {
+  await saveConnection(env, c);
+  if (!allowed(env, c.user.id)) return;
+  const text = c.is_enabled === false
+    ? &quot;⏸ Бот отключён от вашего аккаунта.&quot;
+    : &quot;✅ Бот подключён. Буду присылать сюда удалённые и изменённые сообщения из ваших личных чатов.&quot;;
+  try {
+    await api(env, &quot;sendMessage&quot;, { chat_id: c.user_chat_id, text });
+  } catch (e) {
+    console.log(&quot;не смог написать владельцу:&quot;, e.message);
+  }
+}
+
+async function onMessage(env, msg) {
+  const own = await owner(env, msg.business_connection_id);
+  if (!own || msg.from?.id === own.userId) return; // свои сообщения не запоминаем
+  const { text, kind, fileId, extra } = extract(msg);
+  await env.DB.prepare(&quot;INSERT OR REPLACE INTO messages VALUES (?,?,?,?,?,?,?,?,?,?)&quot;)
+    .bind(msg.business_connection_id, msg.chat.id, msg.message_id, person(msg.chat), person(msg.from),
+      text, kind, fileId, extra, msg.date)
+    .run();
+}
+
+async function onEdited(env, msg) {
+  const own = await owner(env, msg.business_connection_id);
+  if (!own || msg.from?.id === own.userId) return;
+  const key = [msg.business_connection_id, msg.chat.id, msg.message_id];
+  const row = await env.DB.prepare(&quot;SELECT * FROM messages WHERE conn_id=? AND chat_id=? AND msg_id=?&quot;)
+    .bind(...key).first();
+  if (!row) return onMessage(env, msg);
+  const newText = msg.text || msg.caption || &quot;&quot;;
+  await env.DB.prepare(&quot;UPDATE messages SET text=? WHERE conn_id=? AND chat_id=? AND msg_id=?&quot;)
+    .bind(newText, ...key).run();
+  if (env.NOTIFY_EDITS === &quot;0&quot; || row.text === newText) return;
+  await sendText(env, own.chatId,
+    `✏️ &lt;b&gt;Изменено&lt;/b&gt;\nЧат: ${esc(row.chat_name)}\nОт: ${esc(row.sender)}\n\n` +
+    `&lt;b&gt;Было:&lt;/b&gt;\n${esc(row.text) || &quot;—&quot;}\n\n&lt;b&gt;Стало:&lt;/b&gt;\n${esc(newText) || &quot;—&quot;}`);
+}
+
+async function onDeleted(env, d) {
+  const own = await owner(env, d.business_connection_id);
+  if (!own) return;
+  for (const msgId of d.message_ids) {
+    const key = [d.business_connection_id, d.chat.id, msgId];
+    const row = await env.DB.prepare(&quot;SELECT * FROM messages WHERE conn_id=? AND chat_id=? AND msg_id=?&quot;)
+      .bind(...key).first();
+    if (!row) continue; // пришло до подключения бота или это ваше сообщение
+    const when = new Date(row.date * 1000).toLocaleString(&quot;ru-RU&quot;, {
+      timeZone: env.TIMEZONE || &quot;Europe/Moscow&quot;, day: &quot;2-digit&quot;, month: &quot;2-digit&quot;, year: &quot;numeric&quot;, hour: &quot;2-digit&quot;, minute: &quot;2-digit&quot;,
+    });
+    const parts = [
+      &quot;🗑 &lt;b&gt;Удалено&lt;/b&gt;&quot;,
+      `Чат: ${esc(row.chat_name)}`,
+      `От: ${esc(row.sender)}`,
+      `Отправлено: ${when}`,
+    ];
+    if (row.media_kind) parts.push(`Вложение: ${(MEDIA[row.media_kind] || [])[0] || OTHER[row.media_kind] || row.media_kind}`);
+    parts.push(&quot;&quot;);
+    if (row.text) parts.push(esc(row.text));
+    if (row.extra) parts.push(esc(row.extra));
+    if (!row.text &amp;&amp; !row.extra &amp;&amp; !row.media_kind) parts.push(&quot;&lt;i&gt;(без текста)&lt;/i&gt;&quot;);
+
+    const reportId = await sendText(env, own.chatId, parts.join(&quot;\n&quot;));
+    if (MEDIA[row.media_kind] &amp;&amp; row.file_id) await sendMedia(env, own.chatId, row.media_kind, row.file_id, reportId);
+    await env.DB.prepare(&quot;DELETE FROM messages WHERE conn_id=? AND chat_id=? AND msg_id=?&quot;).bind(...key).run();
+  }
+}
+
+async function onPrivate(env, msg) {
+  if (msg.chat?.type !== &quot;private&quot;) return;
+  await api(env, &quot;sendMessage&quot;, {
+    chat_id: msg.chat.id,
+    text:
+      &quot;Привет! Я показываю удалённые и изменённые сообщения.\n\n&quot; +
+      &quot;Подключите меня: Настройки → Telegram для бизнеса → Чат-боты → введите мой @username &quot; +
+      &quot;и выберите «Все личные чаты». Нужен Telegram Premium.&quot;,
+  });
+}
+
+async function cleanup(env) {
+  const cutoff = Math.floor(Date.now() / 1000) - KEEP_DAYS * 86400;
+  await env.DB.prepare(&quot;DELETE FROM messages WHERE date &lt; ?&quot;).bind(cutoff).run();
+}
+</code></pre></details>
+</div></section>
+<section class="band" style="background:var(--card)"><div class="wrap">
+<h2>Что нужно знать</h2>
+<div class="facts">
+<div><b>Только личные чаты</b>Группы Telegram ботам для бизнеса не передаёт.</div>
+<div><b>С момента подключения</b>Бот помнит сообщения, пришедшие после подключения, и хранит их 30 дней.</div>
+<div><b>Свои не отслеживаются</b>Если удалите собственное сообщение, бот промолчит.</div>
+<div><b>Бесплатно</b>Лимитов Cloudflare (100 000 запросов в день) с запасом хватает на личные чаты.</div>
+<div><b>Токен — как пароль</b>Храните его только в Secret на Cloudflare. Если он утёк — в @BotFather: API Token → Revoke, и вставьте новый.</div>
+</div>
+</div></section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const toast=document.getElementById('toast');
+const show=t=>{toast.textContent=t;toast.classList.add('on');setTimeout(()=>toast.classList.remove('on'),1800)};
+for(const b of document.querySelectorAll('[data-copy]')){
+  b.addEventListener('click',async()=>{
+    const text=document.getElementById(b.dataset.copy).textContent;
+    try{await navigator.clipboard.writeText(text);show('Код скопирован')}
+    catch(e){
+      const r=document.createRange();const el=document.getElementById(b.dataset.copy);
+      el.closest('details').open=true;r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);
+      try{document.execCommand('copy');show('Код скопирован')}catch(_){show('Код выделен — нажмите «Копировать»')}
+    }
+  });
+}
+}
+</script>
+</body></html>
